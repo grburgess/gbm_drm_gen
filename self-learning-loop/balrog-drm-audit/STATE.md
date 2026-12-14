@@ -1,0 +1,101 @@
+# Project memory · balrog-drm-audit
+
+Created 2026-12-13. Read this file fully at session start. Update
+after every verifier verdict and at session end — write before walking
+away.
+
+<!-- memory ladder: 1 open failure -> 2 investigated -> 3 verified fact -> 4 general rule -> 5 consulted next session
+     ...plus one move DOWN: a fact a later verified fact contradicts is RETRACTED
+     (deleted), not annotated. See SESSION END step 1. -->
+
+Loop status: running
+<!-- running | complete <YYYY-MM-DD> | escalated <YYYY-MM-DD>
+     rewritten by SESSION END step 1. `loop-distill`'s `unclosed` check
+     keys on the absence of `complete`, so a finished loop that never gets
+     this line is flagged forever. -->
+
+## Verified facts
+<!-- stage 3 — stop guessing about these.
+     Format: fact. Verified via <method>, <YYYY-MM-DD>.
+     CURRENT STATE ONLY, not a history. RESUME reads this section whole every
+     session, so a superseded line is a false fact re-injected every session.
+     When a new fact makes one here impossible, retract the old line per
+     SESSION END step 1 (delete if the loop dir is committed, else move it to
+     ## Superseded) and carry its verbatim text into the Iteration log.
+     NOT contradictions — keep both: a baseline and the result measured
+     against it, a scope-split, a version-split, a general rule beside its
+     special case. UNSURE IS THE DEFAULT: keep both, qualify, and flag for the
+     structure pass. Never delete when unsure. -->
+
+- DRM = barycentric interpolation of 3 tabulated direct matrices (_build_drm) + atmospheric scattering summed over num_theta × num_phi × 2 matrix products (at_scat, numba parallel); occultation returns a zero matrix when occult=True. Verified via source read of drmgen.py, 2026-12-13.
+- Data: balrog_db.h5 (105 MB), trigdat_precalc.h5 (19 MB) in gbm_drm_gen/data; never modify. Verified via ls, 2026-12-13.
+- Env: `uv sync --extra dev` on Python 3.12.16 / NumPy 2.5.5 / numba 0.68.1 works in a fresh clone with ../gbmgeometry; responsum is the optional extra `rsp` with static `[[tool.uv.dependency-metadata]]` (its 1.0.2 sdist cannot build on 3.12, and uv locks every extra). Verified via session-1 verifier fresh clone, 2026-12-14.
+- numba's `omp` threading layer aborts (OMP Error #15) in any process that imports gbmgeometry, because healpy bundles its own libomp; the user's shell exports NUMBA_THREADING_LAYER=omp (~/.config/zsh/env.zsh). gbm_drm_gen/__init__.py maps unset/empty/omp → workqueue via the environment (numba re-reads config at compile). Verified via pytest under omp/unset/empty, 2026-12-14.
+- Golden set: 114 cases (100 stored matrices + 14 mat_type 1 recorded as raising) captured at 5211951 in commit 7bbd7f1, before any optimisation commit; reproduced to 1e-10 at 6bd8d8f. Verified via verifier, 2026-12-14.
+- Baseline (f0b86d0, 8 threads workqueue): task A (14 mat2 DRMs) 0.157 s, task B (1000 positions n5) 9.25 s; atmospheric scattering = 82 % (A) / 85 % (B) of cost. Verified via bench --record-baseline, 2026-12-14.
+- `gbm_drm_gen.api.drm/drm_batch` are bit-identical to the stateful DRMGen on all 99 golden mat 0/2 cases and across 4 spawned processes. Verified via test_api + verifier, 2026-12-14.
+- B1 (mat_type=1 broadcast error) and B2 (BGO custom edges UnboundLocalError) fixed in 53345d9; tests fail on f0b86d0, pass on HEAD. Verified via verifier pre-fix worktree, 2026-12-14.
+- D6 (docs/audit/d6.md): T1, T2, T3 row alignment, T5 not bugs; T3 last input bin always zero (minor); T4 φ loop undecidable (half-weight reading: 100 keV area median −2.5 %). Verified via opus physics-audit scratch reimplementation reproducing golden to 4.4e-16, 2026-12-14.
+
+## General rules
+<!-- stage 4 — consult before re-deriving.
+     Promoted when a pattern is verified ≥2×. -->
+- Pass criteria text to a verifier inline (paste it); `$(cat file)` inside an Agent prompt is not expanded.
+- A continuity bar on a quantity that rolls off to zero must normalise by the peak, not the local value, or smooth physics fails it.
+
+## Routing overrides (learned)
+<!-- task class | tier | reason | YYYY-MM-DD
+     consulted by the router BEFORE GOAL.md §6 default routing.
+     never above the ceiling; a class still failing at the ceiling is an
+     Open failure, not a routing problem. -->
+
+## Open failures
+<!-- stages 1–2 — investigate next session.
+     Format: <YYYY-MM-DD> · symptom · hypothesis. -->
+
+- 2026-12-14 · B3: `trfind` sky interpolation uses the 3 nearest grid points with sorted |weights| (ZeroDivisionError at el=0 for 12 az; steps up to 17 % of peak area); enclosing-triangle alternative changes golden 100 keV area median 1e-7, p90 2.2 %, max 10.6 %, and still leaves a 6 % step at el 83–84 on the az 0/180 meridian · needs-user (board R9); criterion 3 blocked until decided. docs/audit/b3.md.
+- 2026-12-14 · D6 T4 (φ loop full weight on both halves) undecidable without the GBM table documentation or an official RSP2 near the limb · needs-user (R9).
+- 2026-12-14 · responsum cannot build/import on 3.12/NumPy 2 · board R8 to the user (not blocking; 2 skips).
+- 2026-12-14 · routing deviation: env fixes (uv metadata, threading layer), the golden script/test, the B3 diagnosis and the physics-test xfail edits were done by the orchestrator, not by routed makers; the verifier stayed independent. Keep makers for code from session 2 on.
+
+## Advisor log
+<!-- one line per advisor call; see references/advisor-protocol.md -->
+none
+
+## Iteration log
+<!-- one line per iteration:
+     <session>.<iter> · class:<label> · tier:<used> · maker: <action> · verdict: PASS | gaps(<n>): <short> -->
+1.1 · class:env-uv · tier:haiku (+orchestrator fixes) · maker: pyproject/uv py3.12, pkg_resources→importlib, responsum→optional extra rsp (1.0.2 cannot build/import on 3.12/NumPy2) with static uv metadata, numba omp→workqueue (healpy libomp abort); commit 5211951; pytest 3 passed 2 skipped (skips.md) · verdict: deferred to session-end verifier
+1.2 · class:golden-capture · tier:orchestrator (script written by orchestrator, see Open failures note on routing) · maker: 114 golden cases at 5211951 (100 stored, 14 mat_type=1 raise → bug B1), test_golden.py incl. C4 control; 102 passed; commit 7bbd7f1 · verdict: deferred to session-end verifier
+1.3 · class:baseline · tier:haiku · maker: gbm_drm_gen/bench.py + docs/audit/baseline.{md,json} at 7bbd7f1 (A 0.157 s, B 9.25 s; scattering 82-85 %); bench exit 1 (ratios ~1) as expected; commit f0b86d0 · verdict: deferred to session-end verifier
+1.4 · fan-out: stateless-api (sonnet, 953d918: drm/drm_batch bit-identical, 4-proc ok) · bug-regression (sonnet, 53345d9: B1 mat_type=1 broadcast, B2 BGO custom edges; fail on f0b86d0, pass HEAD) · physics-audit D6 (opus, docs/audit/d6.md: T4 undecidable, T3 last-bin minor) · physics-tests (sonnet + orchestrator diagnosis, commit 6bd8d8f: B3 trfind sky interpolation, needs-user, 16 strict xfails) · suite 236 passed 2 skipped 16 xfailed · verdict: verifier next
+1.5 · class:verify · tier:sonnet · verifier (fresh clone, GOAL §2–3 only) at 6bd8d8f · verdict: 4/7 PASS (1,2,4,6 + controls C1–C6); gaps(3): C3 continuity strict-xfailed on B3 (needs-user R9), C5 provisional (bench A 0.83×, B 0.93×; no speed work yet), C7 contract "Verified at" missing → fixed by orchestrator after verdict (board also untracked in cosmogrb, so §4 dates cannot be compared with git log)
+
+## Consult
+<!-- skills/files to read at session start, one per line -->
+- ../../.claude/PROJECT-LEARNINGS.md
+- /Users/jburgess/coding/projects/cosmogrb/docs/program/BOARD.md   <!-- program board: protocol, contracts, requests -->
+- /Users/jburgess/coding/projects/cosmogrb/docs/audit/2026-12-13-audit-plan.md   <!-- why this loop exists (§7) -->   <!-- project layer: cross-loop facts, rules, loop-system notes -->
+
+## Auto mode
+<!-- read by an auto session to decide continue-vs-halt against the ceiling BEFORE designing the session. -->
+- status: on
+- budget spent: 5 / 30
+- session-in-progress: no   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
+- last wakeup: none
+- halt reason: 2026-12-14 board R9 needs-user (B3 sky interpolation + D6 T4); board protocol §6 → HALT + notify; no wakeup scheduled
+
+## Last session
+<!-- Session <k> of <max sessions> · <YYYY-MM-DD> · what happened · criteria <n>/<m> passing
+     Next: <exact next action> -->
+
+Session 1 of 6 · 2026-12-14 · env on 3.12/NumPy 2 (5211951), golden 114 cases (7bbd7f1), baseline + profile (f0b86d0), R2 stateless API (953d918), B1/B2 fixed (53345d9), D6 written, B3 found and escalated (6bd8d8f); verifier 4/7 (C1 C2 C4 C6). HALTED: board R9 is needs-user.
+Next: user decides R9 (B3 option a/b/c; T4 source). Then "continue the loop balrog-drm-audit" → session 2 = drm-speed makers (sonnet high, golden-gated; scattering is 82–85 % of cost: batch at_scat across positions, hoist echan_integrator per grid point, drop string keys D4) + B3 per the decision + criterion 5 target fixed from the baseline.
+Memory check (2026-12-14): 7 verified facts added, each with method + date; 0 retractions; 1 open failure closed (gbmgeometry dependency, satisfied); 4 opened (B3, T4, responsum, routing deviation).
+
+## Superseded
+<!-- Retracted lines, kept verbatim for provenance. NOT READ AT RESUME — this
+     is the one STATE.md section the session-start read skips, which is the
+     whole point: the line leaves the working set without leaving the file.
+     Only the structure pass and loop-distill read it.
+     Format: <YYYY-MM-DD retracted> · <verbatim old line> · superseded by: <handle> -->
