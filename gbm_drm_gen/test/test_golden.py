@@ -107,25 +107,42 @@ def test_golden(case, golden, build):
     assert zero_ok
 
 
-def test_gate_fires_when_one_scattering_term_is_dropped(golden, interpolator, monkeypatch):
-    """Control C4: drop the largest of the 2*N_theta*N_phi scattering terms.
+def _control_c4_build(golden, interpolator, monkeypatch, drop_one):
+    """Rebuild the mat_type-2 companion case through ``_build_drm.py_func``.
 
-    _build_drm runs as plain Python (``py_func``) so that its call to
-    ``at_scat`` resolves through the module and can be intercepted.
+    With ``drop_one`` the module-level ``at_scat`` is wrapped so that the
+    single largest (theta i, phi j, +-k) term is subtracted from its sum.
+    Returns (case, relative error, description of the dropped term).
     """
     import gbm_drm_gen.drmgen as dg
     from gbm_drm_gen.input_edges import tte_edges
 
     case = next(c for c in STORED if c["mat_type"] == 2 and "companion" in c["reason"])
     original = dg.at_scat
+    dropped = {}
 
-    def at_scat_dropping_one(tmp_out, *args):
-        original(tmp_out, *args)
-        idx = np.unravel_index(
-            np.argmax(np.abs(tmp_out).sum(axis=(3, 4))), tmp_out.shape[:3]
-        )
-        assert np.abs(tmp_out[idx]).sum() > 0
-        tmp_out[idx] = 0.0
+    def at_scat_dropping_one(theta_u, phi_u, gx, gy, gz, sf, grid, D_all, D_ok,
+                             rsps_all, epx_lo, epx_hi, ichan, out_edge,
+                             at_scat_t, il_low, il_high, l_frac, *rest):
+        out = original(theta_u, phi_u, gx, gy, gz, sf, grid, D_all, D_ok,
+                       rsps_all, epx_lo, epx_hi, ichan, out_edge, at_scat_t,
+                       il_low, il_high, l_frac, *rest)
+        if not drop_one:
+            return out
+        _, pts, term_slot = dg._scat_slots(theta_u, phi_u, gx, gy, gz, sf, grid)
+        n_phi = phi_u.shape[0]
+        best = None
+        for t in range(term_slot.shape[0]):
+            i, j, k = t // (2 * n_phi), (t // 2) % n_phi, t % 2
+            blend = (at_scat_t[il_low, i, j] * l_frac
+                     + at_scat_t[il_high, i, j] * (1 - l_frac))
+            term = blend @ D_all[pts[term_slot[t]]]
+            size = np.abs(term).sum()
+            if best is None or size > best[0]:
+                best = (size, (i, j, k), term)
+        assert best[0] > 0
+        dropped["term"] = best[1]
+        return out - best[2]
 
     monkeypatch.setattr(dg, "_build_drm", dg._build_drm.py_func)
     monkeypatch.setattr(dg, "at_scat", at_scat_dropping_one)
@@ -142,4 +159,18 @@ def test_gate_fires_when_one_scattering_term_is_dropped(golden, interpolator, mo
     )
     g.set_location(case["ra"], case["dec"])
     rel, _ = golden_error(g.matrix, golden[case["id"]])
+    return case, rel, dropped.get("term")
+
+
+def test_control_c4_harness_is_faithful(golden, interpolator, monkeypatch):
+    """Control C4a: the py_func path with nothing dropped matches the golden."""
+    _, rel, _ = _control_c4_build(golden, interpolator, monkeypatch, drop_one=False)
+    assert rel <= RTOL, f"harness error {rel:.3e}"
+
+
+def test_gate_fires_when_one_scattering_term_is_dropped(golden, interpolator, monkeypatch):
+    """Control C4: drop the largest single (theta i, phi j, +-k) scattering term
+    (one of 2*N_theta*N_phi) and the golden comparison must notice."""
+    case, rel, term = _control_c4_build(golden, interpolator, monkeypatch, drop_one=True)
+    print(f"C4 dropped (theta i, phi j, k)={term} in {case['id']}: rel error {rel:.3e}")
     assert rel > RTOL, "the golden comparison did not notice a dropped scattering term"

@@ -15,7 +15,7 @@ from gbm_drm_gen.input_edges import (BgoTTEEdges, InputEdges, NaiTTEEdges,
                                      trigdat_edges, trigdat_out_edge,
                                      tte_edges)
 from gbm_drm_gen.matrix_functions import (atscat_highres_ephoton_interpolator,
-                                          calc_sphere_dist, closest,
+                                          calc_sphere_dist, closest, closest_dot,
                                           echan_integrator, geo_to_space,
                                           geocoords,
                                           highres_ephoton_interpolator, trfind)
@@ -657,6 +657,9 @@ class DRMGen(object):
         tmp_phot_bin[1::2] = 10 ** (
             (np.log10(self._in_edge[:-1]) + np.log10(self._in_edge[1:])) / 2.0
         )
+        rsps_all, at_scat_t, D_all, D_ok, F_all, F_ok = kernel_inputs(
+            self._database_nb, self._database_precalc_trigdat, self._trigdat,
+            self._out_edge, self._in_edge)
         return _build_drm(
             src_az,
             src_el,
@@ -667,8 +670,6 @@ class DRMGen(object):
             Azimuth=self._database_nb.Azimuth,
             Zenith=self._database_nb.Zenith,
             grid_points_list=self._database_nb.grid_points_list,
-            milliaz=self._database_nb.milliaz,
-            millizen=self._database_nb.millizen,
             in_edge=self._in_edge,
             lat_edge=self._database_nb.lat_edge,
             lat_cent=self._database_nb.lat_cent,
@@ -682,17 +683,48 @@ class DRMGen(object):
             epx_hi=self._database_nb.epx_hi,
             ichan=self._database_nb.ichan,
             matrix_type=self._matrix_type,
-            rsps=self._database_nb.rsps,
+            rsps_all=rsps_all,
             n_tmp_phot_bin=n_tmp_phot_bin,
             tmp_phot_bin=tmp_phot_bin,
-            at_scat_data=self._database_nb.at_scat_data,
-            trigdat_precalc_rsps=self._database_precalc_trigdat.rsps,
-            trigdat=self._trigdat,
-            trigdat_mask=self._trigdat_mask
+            at_scat_t=at_scat_t,
+            D_all=D_all,
+            D_ok=D_ok,
+            F_all=F_all,
+            F_ok=F_ok,
         )
 
 
 @nb.njit(fastmath=True, parallel=False)
+def _ensure_direct_final(g, F_all, F_ok, rsps_all, tmp_phot_bin, ein, epx_lo,
+                         epx_hi, ichan, out_edge):
+    """Lazily fill F_all[g]: the (n_in, n_out) direct-only DRM of grid point g.
+
+    The direct pipeline (energy interpolation, channel integration,
+    trapezoid) is linear in the response matrix, so the barycentric mix of
+    three grid points equals the mix of their individual results.
+    """
+    if F_ok[g] == 0:
+        new_epx_lo, new_epx_hi, diff_matrix = highres_ephoton_interpolator(
+            tmp_phot_bin, ein, rsps_all[g], epx_lo, epx_hi, 64,
+        )
+        binned_matrix = echan_integrator(
+            diff_matrix, new_epx_lo, new_epx_hi, ichan, out_edge
+        )
+        F_all[g, :-1, :] = _trapezoid(binned_matrix)
+        F_ok[g] = 1
+
+
+@nb.njit(fastmath=True, parallel=False)
+def _trapezoid(binned_matrix):
+    # Integrate photon edge with trapazoid
+    return (
+        binned_matrix[::2, :][:-1, :] / 2.0
+        + binned_matrix[1::2, :][:-1, :]
+        + binned_matrix[2::2, :] / 2.0
+    ) / 2.0
+
+
+@nb.njit(fastmath=True, parallel=False, nogil=True)
 def _build_drm(
     src_az,
     src_el,
@@ -703,8 +735,6 @@ def _build_drm(
     Azimuth,
     Zenith,
     grid_points_list,
-    milliaz,
-    millizen,
     in_edge,
     lat_edge,
     lat_cent,
@@ -718,24 +748,19 @@ def _build_drm(
     epx_hi,
     ichan,
     matrix_type,
-    rsps,
+    rsps_all,
     n_tmp_phot_bin,
     tmp_phot_bin,
-    at_scat_data,
-    trigdat_precalc_rsps,
-    trigdat,
-    trigdat_mask,
+    at_scat_t,
+    D_all,
+    D_ok,
+    F_all,
+    F_ok,
 ):
 
     final_drm = np.zeros((nobins_in, nobins_out))
 
     # SKY Interpolation
-
-    dtr = np.pi / 180.0
-
-    rlon = src_az
-    rlat = src_el
-
     sf = np.arctan(1.0) / 45.0
     plat = src_el * sf
     plon = src_az * sf
@@ -746,56 +771,34 @@ def _build_drm(
 
     b1, b2, b3, i1, i2, i3 = trfind(P, grid_points_list)
 
-    i1 += 1
-    i2 += 1
-    i3 += 1
-
-    # mod here
-
-    mat1 = rsps[milliaz[i1 - 1] + "_" + millizen[i1 - 1]]
-    mat2 = rsps[milliaz[i2 - 1] + "_" + millizen[i2 - 1]]
-    mat3 = rsps[milliaz[i3 - 1] + "_" + millizen[i3 - 1]]
-
-    # Interpolator on triangle
-
+    # Interpolator on triangle (barycentric weights)
     sum = b1 + b2 + b3
     b1n = b1 / sum
     b2n = b2 / sum
     b3n = b3 / sum
-    # need to do a loop here
 
-    out_matrix = np.empty((mat1.shape[0], mat1.shape[1]))
-
-    for i in range(mat1.shape[0]):
-        for j in range(mat1.shape[1]):
-            out_matrix[i, j] = b1n * mat1[i, j] + \
-                b2n * mat2[i, j] + b3n * mat3[i, j]
-
-    # move outside loop
-    # n_tmp_phot_bin = 2 * self._nobins_in + self._nobins_in % 2
-    # tmp_phot_bin = np.zeros(n_tmp_phot_bin, dtype=np.float32)
-    # tmp_phot_bin[::2] = self._in_edge[:-1]
-    # tmp_phot_bin[1::2] = 10 ** (
-    #     (np.log10(self._in_edge[:-1]) + np.log10(self._in_edge[1:])) / 2.0
-    # )
+    if matrix_type != 1:
+        for g in (i1, i2, i3):
+            _ensure_direct_final(g, F_all, F_ok, rsps_all, tmp_phot_bin, ein,
+                                 epx_lo, epx_hi, ichan, out_edge)
+        final_drm += b1n * F_all[i1] + b2n * F_all[i2] + b3n * F_all[i3]
 
     # Atmospheric scattering
     if matrix_type == 1 or matrix_type == 2:
-        ################
+        rlon = src_az
+        rlat = src_el
         theta_geo = 90.0 - geo_el
         phi_geo = geo_az
         theta_source = 90 - rlat
         phi_source = rlon
 
         # Get new coordinates in the proper space
-        # the np.rad2deg were missing!
         gx, gy, gz, sl = geocoords(
             np.deg2rad(theta_geo), np.deg2rad(phi_geo), np.deg2rad(theta_source), np.deg2rad(phi_source))
 
         lat = 180.0 - np.rad2deg(
             np.arccos(sl[0] * gz[0] + sl[1] * gz[1] + sl[2] * gz[2])
         )
-        atscat_diff_matrix = np.zeros((n_tmp_phot_bin - 1, nobins_out))
         if lat <= lat_edge[-1] and (lat < lat_cent[-1]):
             coslat_corr = np.abs(np.cos(np.deg2rad(lat)))
 
@@ -813,175 +816,41 @@ def _build_drm(
                     lat_cent[idx + 1] - lat_cent[idx]
                 )
 
-            num_theta = len(theta_cent)
-            num_phi = len(double_phi_cent)
-
-            theta_u = theta_cent
-            phi_u = double_phi_cent
-
-            # loop over all the fucking atm matrices
-
-            tmp_out = np.zeros((num_theta, num_phi, 2, ienerg, nobins_out))
-            sf = np.arctan(1.0) / 45.0
-
-            at_scat(tmp_out, num_theta, num_phi, theta_u, phi_u, gx, gy, gz,
-                    sf, grid_points_list, trigdat_precalc_rsps, rsps, milliaz, millizen, epx_lo, epx_hi, ichan, out_edge,
-                    at_scat_data, il_low, il_high, l_frac, trigdat)
-            tmp_out2 = np.zeros((ienerg, nobins_out))
-            for i in range(num_theta):
-                for j in range(num_phi):
-                    for k in range(2):
-                        tmp_out2 += tmp_out[i, j, k]
-
+            tmp_out2 = at_scat(theta_cent, double_phi_cent, gx, gy, gz, sf,
+                               grid_points_list, D_all, D_ok, rsps_all,
+                               epx_lo, epx_hi, ichan, out_edge,
+                               at_scat_t, il_low, il_high, l_frac)
             tmp_out2 *= coslat_corr
 
             atscat_diff_matrix = atscat_highres_ephoton_interpolator(
                 tmp_phot_bin,  ein, tmp_out2)
 
-        ##############
-        """
-        # these change each time the source position is changed
-        theta_geo = 90.0 - geo_el
-        phi_geo = geo_az
-        theta_source = 90 - rlat
-        phi_source = rlon
+            # as the direct binned matrix: scattering fills rows [:-1]
+            sc = np.zeros((n_tmp_phot_bin, nobins_out))
+            sc[:-1, :] = atscat_diff_matrix
+            final_drm[:-1, :] += _trapezoid(sc)
 
-        # Get new coordinates in the proper space
-        gx, gy, gz, sl = geocoords(
-            theta_geo, phi_geo, theta_source, phi_source)
-
-        lat = 180.0 - np.rad2deg(
-            np.arccos(sl[0] * gz[0] + sl[1] * gz[1] + sl[2] * gz[2])
-        )
-        atscat_diff_matrix = np.zeros((n_tmp_phot_bin - 1, nobins_out))
-        if lat <= lat_edge[-1] and (lat < lat_cent[-1]):
-            coslat_corr = np.abs(np.cos(np.deg2rad(lat)))
-
-            if lat <= lat_cent[0]:
-                il_low = 0
-                il_high = 1
-                l_frac = 0.0 #TODO Not 1?
-            else:
-                idx = np.where(lat_cent < lat)[0][-1]
-                #TODO Check this. This was il_low = idx -1 and il_high = idx
-                il_low = idx
-                il_high = idx + 1
-                l_frac = 1.0 - (lat - lat_cent[idx]) / (
-                    lat_cent[idx + 1] - lat_cent[idx]
-                )
-
-            num_theta = len(theta_cent)
-            num_phi = len(double_phi_cent)
-
-            theta_u = theta_cent
-            phi_u = double_phi_cent
-
-            # loop over all the fucking atm matrices
-
-            tmp_out = np.zeros((ienerg, nobins_out))
-            sf = np.arctan(1.0) / 45.0
-
-            for i in prange(num_theta):
-                for j in prange(num_phi):
-                    #TODO: Check this, this was range(1), but I think 2 is needed to also cover
-                    # the negative phi values
-                    for k in prange(2):
-
-                        dirx, diry, dirz, az, el = geo_to_space(
-                            theta_u[i], phi_u[j, k], gx, gy, gz)
-                        plat = el * sf
-                        plon = az * sf
-                        P = np.array(
-                            [
-                                np.cos(plat) * np.cos(plon),
-                                np.cos(plat) * np.sin(plon),
-                                np.sin(plat),
-                            ]
-                        )
-
-                        # Find the closest direct matrix grid point and use it. No interpolation... should be accurate enough
-                        i1 = closest(P, grid_points_list)
-
-                        if new:
-                            if trigdat:
-                                #TODO why i1-1? makes no sense to me...
-                                rsps_echan_integrator = trigdat_precalc_rsps[milliaz[i1] + "_" + millizen[i1]]
-
-                            else:
-                                rsps_echan_integrator = echan_integrator(rsps[milliaz[i1] + "_" + millizen[i1]],
-                                                                         epx_lo,
-                                                                         epx_hi,
-                                                                         ichan,
-                                                                         out_edge
-                                )
-
-                            msum(at_scat_data[..., il_low, i, j],
-                                 at_scat_data[..., il_high, i, j],
-                                 np.ascontiguousarray(rsps_echan_integrator),
-                                 tmp_out,
-                                 l_frac,
-                            )
-                            #msum(np.ascontiguousarray(at_scat_data[..., il_low, i, j]),
-                            #     np.ascontiguousarray(
-                            #         at_scat_data[..., il_high, i, j]),
-                            #     np.ascontiguousarray(rsps_echan_integrator),
-                            #     tmp_out,
-                            #     l_frac,
-                            #     ienerg,
-                            #     nobins_out
-                            #)
-
-                        else:
-                            msum(np.ascontiguousarray(at_scat_data[..., il_low, i, j]),
-                                 np.ascontiguousarray(
-                                     at_scat_data[..., il_high, i, j]),
-                                 np.ascontiguousarray(echan_integrator(rsps[milliaz[i1] + "_" + millizen[i1]],
-                                                                       epx_lo,
-                                                                       epx_hi,
-                                                                       ichan,
-                                                                       out_edge
-                                 )),
-                                 tmp_out,
-                                 l_frac,
-                            )
-
-            tmp_out *= coslat_corr
-            atscat_diff_matrix = atscat_highres_ephoton_interpolator(
-                tmp_phot_bin,  ein, tmp_out)
-        """
-
-#    return atscat_diff_matrix
-    ###################################
-    new_epx_lo, new_epx_hi, diff_matrix = highres_ephoton_interpolator(
-        tmp_phot_bin, ein, out_matrix, epx_lo, epx_hi, 64,
-    )
-    binned_matrix = echan_integrator(
-        diff_matrix, new_epx_lo, new_epx_hi, ichan, out_edge
-    )
-    if matrix_type == 1:
-        binned_matrix = np.zeros_like(binned_matrix)
-        binned_matrix[:-1, :] = atscat_diff_matrix
-    if matrix_type == 2:
-        # TODO: Why :-1 ?
-        binned_matrix[:-1, :] += atscat_diff_matrix
-    # Integrate photon edge with trapazoid
-    final_drm[:-1, :] = (
-        binned_matrix[::2, :][:-1, :] / 2.0
-        + binned_matrix[1::2, :][:-1, :]
-        + binned_matrix[2::2, :] / 2.0
-    ) / 2.0
     return final_drm
 
 
-@nb.njit(parallel=True, fastmath=True)
-def at_scat(tmp_out, num_theta, num_phi, theta_u, phi_u, gx, gy, gz,
-            sf, grid_points_list, trigdat_precalc_rsps, rsps, milliaz, millizen, epx_lo, epx_hi, ichan, out_edge,
-            at_scat_data, il_low, il_high, l_frac, trigdat):
-    for i in prange(num_theta):
-        for j in prange(num_phi):
-            # TODO: Changed this. This was range(1), but I think 2 is needed to also cover
-            # the negative phi values
-            for k in prange(2):
+@nb.njit(fastmath=True, parallel=False)
+def _scat_slots(theta_u, phi_u, gx, gy, gz, sf, grid_points_list):
+    """Group the 2 * n_theta * n_phi scattering terms by nearest grid point.
+
+    Returns (n_slots, pts, term_slot): grid index of each slot and the slot of
+    every term, terms ordered (theta, phi, +-phi).
+    """
+    num_theta = theta_u.shape[0]
+    num_phi = phi_u.shape[0]
+    n_terms = num_theta * num_phi * 2
+    slot = np.full(grid_points_list.shape[0], -1, np.int64)
+    pts = np.empty(n_terms, np.int64)
+    term_slot = np.empty(n_terms, np.int64)
+    n_slots = 0
+    t = 0
+    for i in range(num_theta):
+        for j in range(num_phi):
+            for k in range(2):
                 dirx, diry, dirz, az, el = geo_to_space(
                     theta_u[i], phi_u[j, k], gx, gy, gz)
                 plat = el * sf
@@ -993,44 +862,154 @@ def at_scat(tmp_out, num_theta, num_phi, theta_u, phi_u, gx, gy, gz,
                         np.sin(plat),
                     ]
                 )
-
-                # Find the closest direct matrix grid point and use it. No interpolation... should be accurate enough
-
-                # TODO: Difference, this was wrong in the old way. calc_sphere_dist(az, 90.-el, database.Azimuth[...], database.Zenith[...])
-                # must be calc_sphere_dist(az, el, database.Azimuth[...], 90-database.Zenith[...]. Gave wrong grid point
-                # as closest grid point (gave angles>20 degree)
-                i1 = closest(P, grid_points_list)
-
-                if trigdat:
-                    # i1
-                    rsps_echan_integrator = trigdat_precalc_rsps[milliaz[i1] +
-                                                                 "_" + millizen[i1]]
-
-                else:
-                    rsps_echan_integrator = echan_integrator(rsps[milliaz[i1] + "_" + millizen[i1]],  # i1
-                                                             epx_lo,
-                                                             epx_hi,
-                                                             ichan,
-                                                             out_edge
-                                                             )
-
-                msum(at_scat_data[..., il_low, i, j],
-                     at_scat_data[..., il_high, i, j],
-                     np.ascontiguousarray(rsps_echan_integrator),
-                     tmp_out[i, j, k],
-                     l_frac,
-                     )
+                # closest direct matrix grid point, no interpolation
+                i1 = closest_dot(P, grid_points_list)
+                s = slot[i1]
+                if s < 0:
+                    s = n_slots
+                    slot[i1] = s
+                    pts[s] = i1
+                    n_slots += 1
+                term_slot[t] = s
+                t += 1
+    return n_slots, pts, term_slot
 
 
 @nb.njit(fastmath=True, parallel=False)
-def msum(this_data_lo, this_data_hi, direct_diff_matrix, tmp_out, l_frac):
-    tmp = this_data_lo*l_frac+this_data_hi*(1-l_frac)
-    tmp_out += np.dot(tmp, direct_diff_matrix)
-    # for ii in prange(ienerg):
-    #    for jj in prange(nobins_out):
-    #        for kk in prange(ienerg):
-    #            tmp_out[ii, jj] += (
-    #                this_data_lo[ii, kk] * l_frac
-    #                + this_data_hi[ii, kk]
-    #                * (1 - l_frac)
-    #            ) * direct_diff_matrix[kk, jj]
+def _scat_sum_serial(n_slots, pts, term_slot, D_all, D_ok, rsps_all, epx_lo,
+                     epx_hi, ichan, out_edge, at_scat_t, il_low, il_high,
+                     l_frac, num_phi):
+    ienerg = at_scat_t.shape[3]
+    n_out = D_all.shape[2]
+    # each (i, j) at_scat matrix is shared by its two (+-phi) directions
+    acc = np.zeros((n_slots, ienerg * ienerg))
+    blend = np.empty(ienerg * ienerg)
+    t = 0
+    for i in range(at_scat_t.shape[1]):
+        for j in range(num_phi):
+            lo = at_scat_t[il_low, i, j].ravel()
+            hi = at_scat_t[il_high, i, j].ravel()
+            for a in range(ienerg * ienerg):
+                blend[a] = lo[a] * l_frac + hi[a] * (1 - l_frac)
+            for k in range(2):
+                s = term_slot[t]
+                for a in range(ienerg * ienerg):
+                    acc[s, a] += blend[a]
+                t += 1
+
+    out = np.zeros((ienerg, n_out))
+    for s in range(n_slots):
+        g = pts[s]
+        if D_ok[g] == 0:
+            D_all[g] = echan_integrator(rsps_all[g], epx_lo, epx_hi, ichan,
+                                        out_edge)
+            D_ok[g] = 1
+        out += np.dot(acc[s].reshape(ienerg, ienerg), D_all[g])
+    return out
+
+
+@nb.njit(fastmath=True, parallel=False)
+def at_scat(theta_u, phi_u, gx, gy, gz, sf, grid_points_list, D_all, D_ok,
+            rsps_all, epx_lo, epx_hi, ichan, out_edge, at_scat_t, il_low,
+            il_high, l_frac):
+    """Sum over the (theta, phi, +-phi) scattering terms.
+
+    Terms whose nearest direct-matrix grid point coincides are summed first,
+    then multiplied once by the (cached) binned direct matrix of that point.
+    """
+    n_slots, pts, term_slot = _scat_slots(
+        theta_u, phi_u, gx, gy, gz, sf, grid_points_list)
+    num_phi = phi_u.shape[0]
+    return _scat_sum_serial(
+        n_slots, pts, term_slot, D_all, D_ok, rsps_all, epx_lo, epx_hi,
+        ichan, out_edge, at_scat_t, il_low, il_high, l_frac, num_phi)
+
+
+@nb.njit(parallel=True, fastmath=True)
+def fill_all(rsps_all, tmp_phot_bin, ein, epx_lo, epx_hi, ichan, out_edge,
+             D_all, D_ok, F_all, F_ok, need_D, need_F):
+    """Fill every missing D_all / F_all entry (grid points in parallel)."""
+    for g in prange(rsps_all.shape[0]):
+        if need_D and D_ok[g] == 0:
+            D_all[g] = echan_integrator(rsps_all[g], epx_lo, epx_hi, ichan,
+                                        out_edge)
+            D_ok[g] = 1
+        if need_F:
+            _ensure_direct_final(g, F_all, F_ok, rsps_all, tmp_phot_bin, ein,
+                                 epx_lo, epx_hi, ichan, out_edge)
+
+
+@nb.njit(parallel=True, fastmath=True)
+def _build_drm_batch(
+    src_az, src_el, geo_az, geo_el, nobins_in, nobins_out, Azimuth, Zenith,
+    grid_points_list, in_edge, lat_edge, lat_cent, theta_cent, phi_cent,
+    double_phi_cent, ienerg, out_edge, ein, epx_lo, epx_hi, ichan,
+    matrix_type, rsps_all, n_tmp_phot_bin, tmp_phot_bin, at_scat_t, D_all,
+    D_ok, F_all, F_ok,
+):
+    """``_build_drm`` over arrays of positions (D_all/F_all must be filled)."""
+    n = src_az.shape[0]
+    out = np.zeros((n, nobins_in, nobins_out))
+    for m in prange(n):
+        out[m] = _build_drm(
+            src_az[m], src_el[m], geo_az[m], geo_el[m], nobins_in,
+            nobins_out, Azimuth, Zenith, grid_points_list, in_edge, lat_edge,
+            lat_cent, theta_cent, phi_cent, double_phi_cent, ienerg,
+            out_edge, ein, epx_lo, epx_hi, ichan, matrix_type, rsps_all,
+            n_tmp_phot_bin, tmp_phot_bin, at_scat_t, D_all, D_ok, F_all,
+            F_ok)
+    return out
+
+
+_DB_ARRAYS_CACHE = {}
+_KERNEL_INPUT_CACHE = {}
+
+
+def _db_arrays(db):
+    hit = _DB_ARRAYS_CACHE.get(id(db))
+    if hit is None:
+        n_grid = db.grid_points_list.shape[0]
+        keys = [db.milliaz[i] + "_" + db.millizen[i] for i in range(n_grid)]
+        rsps_all = np.ascontiguousarray(
+            np.stack([db.rsps[k] for k in keys]), dtype=np.float64)
+        at_scat_t = np.ascontiguousarray(
+            np.moveaxis(np.asarray(db.at_scat_data), (2, 3, 4), (0, 1, 2)))
+        hit = (rsps_all, at_scat_t, keys, db)
+        _DB_ARRAYS_CACHE[id(db)] = hit
+    return hit
+
+
+def kernel_inputs(db, precalc, trigdat, out_edge, in_edge):
+    """Cached array-only inputs for ``_build_drm``, filled lazily by the kernel.
+
+    Returns (rsps_all, at_scat_t, D_all, D_ok, F_all, F_ok):
+      rsps_all (n_grid, ienerg, ichan) direct matrices by grid index;
+      at_scat_t (n_lat, n_theta, n_phi, ienerg, ienerg) contiguous at_scat_data;
+      D_all (n_grid, ienerg, n_out) echan-binned direct matrix per grid point
+        (the trigdat precalc matrices if ``trigdat``), valid where D_ok;
+      F_all (n_grid, n_in, n_out) direct-only DRM per grid point, valid where F_ok.
+    """
+    rsps_all, at_scat_t, keys, _ = _db_arrays(db)
+    out_edge = np.asarray(out_edge)
+    in_edge = np.asarray(in_edge)
+    n_grid = rsps_all.shape[0]
+    n_out = len(out_edge) - 1
+    n_in = len(in_edge) - 1
+
+    key = (id(db), id(precalc) if trigdat else 0, bool(trigdat),
+           out_edge.dtype.str, out_edge.tobytes(),
+           in_edge.dtype.str, in_edge.tobytes())
+    hit = _KERNEL_INPUT_CACHE.get(key)
+    if hit is None:
+        if trigdat:
+            D_all = np.ascontiguousarray(
+                np.stack([precalc.rsps[k] for k in keys]), dtype=np.float64)
+            D_ok = np.ones(n_grid, np.uint8)
+        else:
+            D_all = np.zeros((n_grid, rsps_all.shape[1], n_out))
+            D_ok = np.zeros(n_grid, np.uint8)
+        F_all = np.zeros((n_grid, n_in, n_out))
+        F_ok = np.zeros(n_grid, np.uint8)
+        hit = ((rsps_all, at_scat_t, D_all, D_ok, F_all, F_ok), db, precalc)
+        _KERNEL_INPUT_CACHE[key] = hit
+    return hit[0]

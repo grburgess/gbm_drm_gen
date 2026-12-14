@@ -565,3 +565,20 @@ def echan_integrator(diff_matrix, edif_edge_lo, edif_edge_hi, nhbins, ebin_edge_
         row_tot[ihover - 1] = 0.0
 
     return binned_matrix
+
+
+@nb.njit(fastmath=False, parallel=False)
+def closest_dot(point_assume_f, grid_points_list_f):
+    """Same grid point as ``closest`` (arccos is monotonic) without the arccos."""
+    best = -2.0
+    i1 = 0
+    for i in range(grid_points_list_f.shape[0]):
+        d = (
+            grid_points_list_f[i, 0] * point_assume_f[0]
+            + grid_points_list_f[i, 1] * point_assume_f[1]
+            + grid_points_list_f[i, 2] * point_assume_f[2]
+        )
+        if d > best:
+            i1 = i
+            best = d
+    return i1

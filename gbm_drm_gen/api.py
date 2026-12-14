@@ -4,12 +4,15 @@ Pure functions reproducing ``DRMGen`` exactly (same formulas, same call to
 ``_build_drm``). The only per-process state is the cached response database.
 """
 
+import os
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 
 from gbm_drm_gen.basersp_numba import (get_database,
                                        get_trigdat_precalc_database)
-from gbm_drm_gen.drmgen import (_build_drm, det_name_lookup, det_name_lookup2,
-                                lu)
+from gbm_drm_gen.drmgen import (_build_drm, _build_drm_batch, det_name_lookup,
+                                det_name_lookup2, fill_all, kernel_inputs, lu)
 from gbm_drm_gen.input_edges import tte_edges
 from gbm_drm_gen.utils.geometry import ang2cart, is_occulted
 
@@ -163,7 +166,23 @@ def _tmp_phot_bin(in_edges, n_in):
     return n_tmp_phot_bin, tmp_phot_bin
 
 
+_PREPARE_CACHE = {}
+_PARALLEL_MIN = 20
+
+
 def _prepare(det, mat_type, out_edges, in_edges):
+    out_edges = np.array(out_edges)
+    in_edges = None if in_edges is None else np.array(in_edges)
+    key = (det, mat_type, out_edges.dtype.str, out_edges.tobytes(),
+           None if in_edges is None else (in_edges.dtype.str, in_edges.tobytes()))
+    hit = _PREPARE_CACHE.get(key)
+    if hit is None:
+        hit = _prepare_uncached(det, mat_type, out_edges, in_edges)
+        _PREPARE_CACHE[key] = hit
+    return hit
+
+
+def _prepare_uncached(det, mat_type, out_edges, in_edges):
     det_number = _det_number(det)
     if in_edges is None:
         in_edges = tte_edges["bgo" if det_number > 11 else "nai"]
@@ -177,28 +196,23 @@ def _prepare(det, mat_type, out_edges, in_edges):
     else:
         precalc = get_trigdat_precalc_database(lu[det_number], [0])
     n_tmp, tmp_phot_bin = _tmp_phot_bin(in_edges, n_in)
-    return dict(
+    ki = kernel_inputs(db, precalc, trigdat, out_edges, in_edges)
+    return dict(kernel_inputs=ki,
         db=db, precalc=precalc, trigdat=trigdat, mask=mask, in_edges=in_edges,
         out_edges=out_edges, n_in=n_in, n_out=n_out, ein=_ein(db, n_in),
         n_tmp=n_tmp, tmp_phot_bin=tmp_phot_bin, mat_type=mat_type)
 
 
-def _one(p, quat, sc_pos, ra, dec):
-    scx, scy, scz, geo_az, geo_el = _spacecraft_axes(quat, sc_pos)
-    az, el = _source_coords(scx, scy, scz, ra, dec)
+def _kernel_args(p):
+    """Keyword arguments of ``_build_drm`` that do not depend on the position."""
     db = p["db"]
-    d = _build_drm(
-        az,
-        el,
-        geo_az,
-        geo_el,
+    rsps_all, at_scat_t, D_all, D_ok, F_all, F_ok = p["kernel_inputs"]
+    return dict(
         nobins_in=p["n_in"],
         nobins_out=p["n_out"],
         Azimuth=db.Azimuth,
         Zenith=db.Zenith,
         grid_points_list=db.grid_points_list,
-        milliaz=db.milliaz,
-        millizen=db.millizen,
         in_edge=p["in_edges"],
         lat_edge=db.lat_edge,
         lat_cent=db.lat_cent,
@@ -212,14 +226,21 @@ def _one(p, quat, sc_pos, ra, dec):
         epx_hi=db.epx_hi,
         ichan=db.ichan,
         matrix_type=p["mat_type"],
-        rsps=db.rsps,
+        rsps_all=rsps_all,
         n_tmp_phot_bin=p["n_tmp"],
         tmp_phot_bin=p["tmp_phot_bin"],
-        at_scat_data=db.at_scat_data,
-        trigdat_precalc_rsps=p["precalc"].rsps,
-        trigdat=p["trigdat"],
-        trigdat_mask=p["mask"],
+        at_scat_t=at_scat_t,
+        D_all=D_all,
+        D_ok=D_ok,
+        F_all=F_all,
+        F_ok=F_ok,
     )
+
+
+def _one(p, quat, sc_pos, ra, dec):
+    scx, scy, scz, geo_az, geo_el = _spacecraft_axes(quat, sc_pos)
+    az, el = _source_coords(scx, scy, scz, ra, dec)
+    d = _build_drm(az, el, geo_az, geo_el, **_kernel_args(p))
     return np.ascontiguousarray(np.asarray(d).T, dtype=np.float64)
 
 
@@ -244,11 +265,78 @@ def drm_batch(det, times, ras, decs, mat_type=2, occult=True, *, geometry,
     times, ras, decs = np.broadcast_arrays(
         *(np.atleast_1d(np.asarray(x, dtype=float)) for x in (times, ras, decs)))
     p = _prepare(det, mat_type, out_edges, in_edges)
-    out = np.zeros((len(times), p["n_out"], p["n_in"]))
-    for i, (t, ra, dec) in enumerate(zip(times, ras, decs)):
-        quat = geometry.quaternion(t)
+    n = len(times)
+    out = np.zeros((n, p["n_out"], p["n_in"]))
+
+    # everything that depends only on the time is computed once per time
+    uniq, inverse = np.unique(times, return_inverse=True)
+    axes = []
+    for t in uniq:
         sc_pos = geometry.sc_pos(t)
-        if occult and is_occulted(ra, dec, sc_pos):
+        axes.append((sc_pos, _spacecraft_axes(geometry.quaternion(t), sc_pos)))
+
+    keep = []
+    src = np.empty((n, 2))
+    geo = np.empty((n, 2))
+    for i in range(n):
+        sc_pos, (scx, scy, scz, geo_az, geo_el) = axes[inverse[i]]
+        if occult and is_occulted(ras[i], decs[i], sc_pos):
             continue
-        out[i] = _one(p, quat, sc_pos, ra, dec)
+        src[len(keep)] = _source_coords(scx, scy, scz, ras[i], decs[i])
+        geo[len(keep)] = (geo_az, geo_el)
+        keep.append(i)
+    if not keep:
+        return out
+
+    m = len(keep)
+    kw = _kernel_args(p)
+    if m >= _PARALLEL_MIN:
+        # make the lazily filled caches complete, so threads only read them
+        fill_all(kw["rsps_all"], kw["tmp_phot_bin"], kw["ein"], kw["epx_lo"],
+                 kw["epx_hi"], kw["ichan"], kw["out_edge"], kw["D_all"],
+                 kw["D_ok"], kw["F_all"], kw["F_ok"], p["mat_type"] != 0,
+                 p["mat_type"] != 1)
+        res = _build_drm_batch(
+            np.ascontiguousarray(src[:m, 0]), np.ascontiguousarray(src[:m, 1]),
+            np.ascontiguousarray(geo[:m, 0]), np.ascontiguousarray(geo[:m, 1]),
+            **kw)
+        out[keep] = np.ascontiguousarray(res.transpose(0, 2, 1))
+    else:
+        for r, i in enumerate(keep):
+            d = _build_drm(src[r, 0], src[r, 1], geo[r, 0], geo[r, 1], **kw)
+            out[i] = np.asarray(d).T
     return out
+
+
+_POOL = None
+
+
+def _pool():
+    global _POOL
+    if _POOL is None:
+        _POOL = ThreadPoolExecutor(max_workers=os.cpu_count() or 1)
+    return _POOL
+
+
+def drm_detectors(dets, time, ra, dec, mat_type=2, occult=True, *, geometry,
+                  out_edges, in_edges=None):
+    """DRMs (n_out, n_in) of several detectors for one time and position.
+
+    ``out_edges`` is a dict det -> edges; ``in_edges`` is None or a dict.
+    The geometry is evaluated once and the (nogil) kernels run in threads;
+    each matrix equals ``drm(det, ...)``.
+    """
+    dets = list(dict.fromkeys(dets))
+    ps = {d: _prepare(d, mat_type, out_edges[d],
+                      None if in_edges is None else in_edges[d]) for d in dets}
+    quat = geometry.quaternion(time)
+    sc_pos = geometry.sc_pos(time)
+    if occult and is_occulted(ra, dec, sc_pos):
+        return {d: _zeros_out(ps[d]) for d in dets}
+    scx, scy, scz, geo_az, geo_el = _spacecraft_axes(quat, sc_pos)
+    az, el = _source_coords(scx, scy, scz, ra, dec)
+    kws = {d: _kernel_args(ps[d]) for d in dets}
+    futs = {d: _pool().submit(_build_drm, az, el, geo_az, geo_el, **kws[d])
+            for d in dets}
+    return {d: np.ascontiguousarray(np.asarray(f.result()).T, dtype=np.float64)
+            for d, f in futs.items()}

@@ -103,6 +103,14 @@ def stateful_b(c, mat_type, n):
 # ---- stateless api path (gbm_drm_gen.api, not yet written) ----------------
 
 def api_a(c, api):
+    if hasattr(api, "drm_detectors"):
+        def run():
+            api.drm_detectors(c.lu, T, RA, DEC, mat_type=2, occult=False,
+                              geometry=c.pi, out_edges=c.edges_out,
+                              in_edges={d: c.in_edges(d) for d in c.lu})
+
+        return run
+
     def run():
         for d in c.lu:
             api.drm(d, T, RA, DEC, mat_type=2, occult=False, geometry=c.pi,
@@ -147,7 +155,7 @@ def measure(c, split):
     api = api_module()
     if api is not None:
         return {
-            "impl": "gbm_drm_gen.api (drm x14, drm_batch x1)",
+            "impl": "gbm_drm_gen.api (drm_detectors x1 if present else drm x14, drm_batch x1)",
             "A": time_task(api_a(c, api)),
             "B": time_task(api_b(c, api)),
         }

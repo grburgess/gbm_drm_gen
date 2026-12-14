@@ -108,6 +108,57 @@ def test_batch_equals_stacked_drm(geometry):
     assert np.array_equal(b, s)
 
 
+@pytest.mark.parametrize("occult", [False, True])
+def test_batch_64_random_positions_equals_stacked_drm(geometry, occult):
+    """One time, 64 random sky positions, mat_type 2, n5 (>= 20 so the
+    parallel batch kernel is used): batch equals stacked drm()."""
+    from gbm_drm_gen.api import drm, drm_batch
+
+    rng = np.random.default_rng(7)
+    t = next(c["time"] for c in CASES if c["det"] == "n5")
+    ra = rng.uniform(0, 360, 64)
+    dec = np.degrees(np.arcsin(rng.uniform(-1, 1, 64)))
+    edges = _edges_out("n5")
+    b = drm_batch("n5", np.full(64, t), ra, dec, 2, occult, geometry=geometry,
+                  out_edges=edges)
+    s = np.array([drm("n5", t, r, d, 2, occult, geometry=geometry, out_edges=edges)
+                  for r, d in zip(ra, dec)])
+    nz = s != 0
+    assert nz.any()
+    assert np.all(b[~nz] == 0)
+    rel = np.max(np.abs(b[nz] - s[nz]) / np.abs(s[nz]))
+    assert rel <= 1e-12, rel
+
+
+def test_closest_dot_selects_same_grid_point_as_closest():
+    from gbm_drm_gen.basersp_numba import get_database
+    from gbm_drm_gen.drmgen import lu
+    from gbm_drm_gen.matrix_functions import closest, closest_dot
+
+    grid = get_database(lu[0]).grid_points_list
+    rng = np.random.default_rng(11)
+    v = rng.normal(size=(100_000, 3))
+    v /= np.linalg.norm(v, axis=1)[:, None]
+    for p in v:
+        assert closest_dot(p, grid) == closest(p, grid)
+
+
+@pytest.mark.parametrize("occult", [False, True])
+def test_drm_detectors_equals_drm(geometry, occult):
+    from gbm_drm_gen.api import drm, drm_detectors
+    from gbm_drm_gen.drmgen import lu
+
+    c = next(c for c in CASES if c["mat_type"] == 2)
+    edges = {d: _edges_out(d) for d in lu}
+    got = drm_detectors(lu, c["time"], c["ra"], c["dec"], 2, occult,
+                        geometry=geometry, out_edges=edges)
+    assert list(got) == list(lu)
+    for d in lu:
+        ref = drm(d, c["time"], c["ra"], c["dec"], 2, occult, geometry=geometry,
+                  out_edges=edges[d])
+        assert np.array_equal(got[d], ref), d
+
+
 def test_database_loaded_once(geometry):
     from gbm_drm_gen.basersp_numba import get_database
 
