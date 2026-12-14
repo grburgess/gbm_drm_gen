@@ -86,6 +86,7 @@ none
 2.3 · class:verify · tier:sonnet · verifier (fresh clone, GOAL §2–3) at a99d83c · verdict: 4/7 PASS (1 2 4 6, controls C1 C2 C4 C5 C6); gaps(3): C3 continuity (10 meridian sweeps strict-xfail by R9(b), criterion text unchanged), C5 met (A 13.6×, B 22.2×) but PROVISIONAL, C7 board §1/§2 stale → fixed by orchestrator after verdict
 3.1 · class:bug-regression (T3, user: fix) · tier:sonnet + orchestrator test · GOAL criteria 3/5 amended by the user (25aeaa3); T3 test (strict xfail at 25aeaa3) → fix 2d809ec: tmp_phot_bin gets in_edge[-1], last column 0 → ~0.25× prev (NaI; database ends 46.9 MeV) / ~1× (BGO), other entries ≤ 2.6e-13; golden/api/B1 compare all but the declared column; suite 256 passed 2 skipped 10 xfailed; C7 posted before commit · verdict: verifier after the machine is idle (another project's make_golden.py workers at ~90 % CPU ×5)
 3.2 · class:verify · tier:sonnet · verifier (fresh clone, amended GOAL §2–3) at 2d809ec · verdict: 5/7 PASS (1 2 3 4 6; controls C1–C6); C5 NOT MEASURED (load ~100 from the user's lensed_grb_251115a and GBM-background-model jobs; orchestrator bench under load 6.5×/10× invalid); C7 board stale → fixed by orchestrator after verdict
+4.1 · class:bugfix · tier:ceiling (orchestrator) · T4 restore: loader gives only double_phi_cent[:, :1], kernel loops over phi columns; test_t4 vs plain-NumPy v1.0.5 loop (1e-12; ref with both columns matches old kernel to 7e-16) fails 4/4 on e78e784, passes at cc74fae; golden/api/B1 golden comparisons run with both columns (test_golden.v110_phi_columns); C8 posted before commit; suite 260/2/10 · verdict: pending verifier
 
 ## Consult
 <!-- skills/files to read at session start, one per line -->
@@ -96,7 +97,7 @@ none
 ## Auto mode
 <!-- read by an auto session to decide continue-vs-halt against the ceiling BEFORE designing the session. -->
 - status: on
-- budget spent: 10 / 30
+- budget spent: 11 / 30
 - session-in-progress: yes 2026-12-14T15:00   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
 - last wakeup: none
 - halt reason: none (2026-12-14 user confirmed T4 → session 4)
