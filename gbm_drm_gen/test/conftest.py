@@ -3,7 +3,6 @@ import pytest
 from gbm_drm_gen import DRMGenTTE
 from gbm_drm_gen.drmgen import DRMGen
 from gbm_drm_gen.utils.package_data import get_path_of_data_file
-from gbm_drm_gen.utils.response import OGIPResponse
 
 
 

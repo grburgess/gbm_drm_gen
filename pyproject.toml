@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gbm_drm_gen"
+dynamic = ["version"]
+description = "A DRM generator for the Fermi GBM detectors"
+readme = "README.md"
+license = "GPL-3.0-only"
+authors = [{ name = "J. Michael Burgess", email = "jmichaelburgess@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2",
+    "numba",
+    "astropy",
+    "scipy",
+    "h5py",
+    "gbmgeometry",
+    "healpy",
+    "matplotlib",
+]
+
+[project.urls]
+"Bug Tracker" = "https://github.com/grburgess/gbm_drm_gen/issues"
+"Source Code" = "https://github.com/grburgess/gbm_drm_gen"
+
+[project.optional-dependencies]
+rsp = ["responsum"]
+dev = ["pytest"]
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+fallback_version = "0.0.0"
+
+[tool.hatch.build.targets.wheel]
+packages = ["gbm_drm_gen"]
+
+[tool.uv.sources]
+gbmgeometry = { path = "../gbmgeometry", editable = true }
+
+# responsum 1.0.2 ships only an sdist whose versioneer cannot run on Python 3.12;
+# static metadata lets uv lock the optional `rsp` extra without building it.
+[[tool.uv.dependency-metadata]]
+name = "responsum"
+version = "1.0.2"
+requires-dist = ["numpy", "astropy", "h5py"]

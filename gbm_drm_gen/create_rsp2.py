@@ -1,8 +1,6 @@
 import numpy as np
 
 from .drmgen import DRMGen
-from responsum.response import RSP2
-from responsum.utils.time_interval import TimeInterval
 
 
 def create_rsp2(file_name: str,
@@ -17,6 +15,9 @@ def create_rsp2(file_name: str,
     """
 
     """
+
+    from responsum.response import RSP2
+    from responsum.utils.time_interval import TimeInterval
 
     # convert to MET
 

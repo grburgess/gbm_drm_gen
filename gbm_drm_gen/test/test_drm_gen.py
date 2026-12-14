@@ -3,14 +3,15 @@ from pathlib import Path
 
 import astropy.io.fits as fits
 import numpy as np
+import pytest
 
 from gbm_drm_gen import BgoTTEEdges, DRMGenTTE, NaiTTEEdges
 from gbm_drm_gen.utils.package_data import get_path_of_data_file
-from gbm_drm_gen.utils.response import OGIPResponse
 from gbm_drm_gen import create_rsp2
 
 
 def test_basic_generation(built_drm_gen):
+    pytest.importorskip("responsum")
 
     os.environ["NUMBA_DISABLE_JIT"] = "1"
 
@@ -60,6 +61,7 @@ def test_time_change(built_drm_gen_new):
     
 
 def test_rsp2_gen(built_drm_gen_new):
+    pytest.importorskip("responsum")
 
     create_rsp2("out.rsp2", built_drm_gen_new, 0, 0, 0, 20, delta_time=1)
 

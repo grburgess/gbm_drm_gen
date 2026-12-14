@@ -28,13 +28,13 @@ lu = dict(
     b1="BGO_01",
 )
 
-import pkg_resources
+import importlib.resources
 
 import h5py
 
 
 def get_path_of_data_file(data_file):
-    file_path = pkg_resources.resource_filename("gbm_drm_gen", "data/%s" % data_file)
+    file_path = str(importlib.resources.files("gbm_drm_gen") / "data" / data_file)
 
     return file_path
 

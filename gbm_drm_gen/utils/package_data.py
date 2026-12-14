@@ -1,17 +1,17 @@
-import pkg_resources
+import importlib.resources
 import os
 from shutil import copyfile
 
 
 
 def get_path_of_data_file(data_file):
-    file_path = pkg_resources.resource_filename("gbm_drm_gen", "data/%s" % data_file)
+    file_path = str(importlib.resources.files("gbm_drm_gen") / "data" / data_file)
 
     return file_path
 
 
 def get_path_of_data_dir():
-    file_path = pkg_resources.resource_filename("gbm_drm_gen", "data")
+    file_path = str(importlib.resources.files("gbm_drm_gen") / "data")
 
     return file_path
 

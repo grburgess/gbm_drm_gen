@@ -8,7 +8,6 @@ import numpy as np
 from numba import prange, types
 # TODO Remove this
 from numba.typed import Dict
-from responsum import InstrumentResponse
 
 from gbm_drm_gen.basersp_numba import (get_database,
                                        get_trigdat_precalc_database)
@@ -438,6 +437,8 @@ class DRMGen(object):
         :returns: 
 
         """
+        from responsum import InstrumentResponse
+
         self.set_location(ra, dec)
 
         out = self.matrix
@@ -455,6 +456,7 @@ class DRMGen(object):
         return response
 
     def to_3ML_response_direct_sat_coord(self, az, el):
+        from responsum import InstrumentResponse
 
         self.set_location_direct_sat_coord(az, el)
 
