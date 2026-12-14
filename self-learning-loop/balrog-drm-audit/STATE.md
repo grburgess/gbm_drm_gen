@@ -43,6 +43,7 @@ Loop status: running
 - The new kernel blends each (theta, phi) at_scat table once and adds it for both ±phi directions at full weight (the T4 reading in d6.md). Verified via source read of _scat_sum_serial, 2026-12-14.
 - D6 T3 fixed (2d809ec, user decision): last input-bin column 0 → ~0.25× previous (NaI; database ends 46.9 MeV) / ~0.9–1.05× (BGO); other entries ≤ 2.6e-13; test fails on 25aeaa3. Verified via session-3 verifier, 2026-12-14.
 - GOAL criteria 3 (decided exceptions count) and 5 (targets fixed 10×/20×) amended by the user 2026-12-14. Verified via user message, 2026-12-14.
+- D6 T4 restored (cc74fae, user decision 2026-12-14): scattering sums only double_phi_cent[:, 0] (+phi), as v1.0.5; kernel equals a plain-NumPy v1.0.5 loop to 1e-12; test fails on e78e784. Golden comparisons run with both columns (test_golden.v110_phi_columns). Verified via session-4 verifier, 2026-12-14.
 
 ## General rules
 <!-- stage 4 — consult before re-deriving.
@@ -87,6 +88,7 @@ none
 3.1 · class:bug-regression (T3, user: fix) · tier:sonnet + orchestrator test · GOAL criteria 3/5 amended by the user (25aeaa3); T3 test (strict xfail at 25aeaa3) → fix 2d809ec: tmp_phot_bin gets in_edge[-1], last column 0 → ~0.25× prev (NaI; database ends 46.9 MeV) / ~1× (BGO), other entries ≤ 2.6e-13; golden/api/B1 compare all but the declared column; suite 256 passed 2 skipped 10 xfailed; C7 posted before commit · verdict: verifier after the machine is idle (another project's make_golden.py workers at ~90 % CPU ×5)
 3.2 · class:verify · tier:sonnet · verifier (fresh clone, amended GOAL §2–3) at 2d809ec · verdict: 5/7 PASS (1 2 3 4 6; controls C1–C6); C5 NOT MEASURED (load ~100 from the user's lensed_grb_251115a and GBM-background-model jobs; orchestrator bench under load 6.5×/10× invalid); C7 board stale → fixed by orchestrator after verdict
 4.1 · class:bugfix · tier:ceiling (orchestrator) · T4 restore: loader gives only double_phi_cent[:, :1], kernel loops over phi columns; test_t4 vs plain-NumPy v1.0.5 loop (1e-12; ref with both columns matches old kernel to 7e-16) fails 4/4 on e78e784, passes at cc74fae; golden/api/B1 golden comparisons run with both columns (test_golden.v110_phi_columns); C8 posted before commit; suite 260/2/10 · verdict: pending verifier
+4.2 · class:verify · tier:sonnet · verifier (fresh clone) at e43bfcd · verdict: 5/7 PASS (1 2 3 4 6; controls C1–C6; all 5 bug tests fail on their pre-fix commits); C5 NOT MEASURED (load 152–162); C7 board 'Verified at' stale → fixed by orchestrator after verdict
 
 ## Consult
 <!-- skills/files to read at session start, one per line -->
@@ -97,18 +99,18 @@ none
 ## Auto mode
 <!-- read by an auto session to decide continue-vs-halt against the ceiling BEFORE designing the session. -->
 - status: on
-- budget spent: 11 / 30
-- session-in-progress: yes 2026-12-14T15:00   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
+- budget spent: 12 / 30
+- session-in-progress: no   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
 - last wakeup: none
-- halt reason: none (2026-12-14 user confirmed T4 → session 4)
+- halt reason: 2026-12-14 session 4: only criterion 5 open, needs an idle machine (load ~150 from other projects); in-session load watch armed
 
 ## Last session
 <!-- Session <k> of <max sessions> · <YYYY-MM-DD> · what happened · criteria <n>/<m> passing
      Next: <exact next action> -->
 
-Session 3 of 6 · 2026-12-14 · GOAL criteria 3/5 amended by the user; D6 T3 fixed (2d809ec, C7 posted before commit); verifier 5/7 (1 2 3 4 6); criterion 5 not measured (machine load ~100 from other projects). HALTED: T4 decision seen only on the board (another session) → confirm with the user; bench needs an idle machine.
-Next: if the user confirms T4 → session 4 = T4 test against v1.0.5 (a9ed330) with range(1) (failing-first), restore range(1) in the new kernel (declared change for all mat2/mat1 golden cases, C row first), re-bench on an idle machine, verify (target 7/7).
-Memory check (2026-12-14, s3): 2 facts added; 0 retractions; 1 open failure resolved (GOAL wording), 2 added (idle machine, unconfirmed T4 board line).
+Session 4 of 6 · 2026-12-14 · user confirmed T4 → range(1) restored (cc74fae, C8 posted before commit); verifier 5/7 at e43bfcd (1 2 3 4 6); criterion 5 not measured (load ~150 from the user's other jobs); board updated.
+Next: when the 1-minute load is < 4, run `uv run python -m gbm_drm_gen.bench` (median of 5); if it exits 0, run a verifier for criteria 5 and 7 only (target 7/7).
+Memory check (2026-12-14, s4): 1 fact added; 0 retractions; 1 open failure resolved (T4 board line).
 
 ## Superseded
 <!-- Retracted lines, kept verbatim for provenance. NOT READ AT RESUME — this
