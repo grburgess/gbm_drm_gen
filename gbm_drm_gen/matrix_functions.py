@@ -71,6 +71,9 @@ def trfind(point_assume_f, grid_points_list_f):
         grid_points_list_f[i3],
         point_assume_f,
     )
+    if weights.sum() == 0.0:
+        # P and the three points are on one great circle: use the nearest point
+        return 1.0, 0.0, 0.0, i1, i2, i3
     weights.sort()
     return weights[2], weights[1], weights[0], i1, i2, i3
 

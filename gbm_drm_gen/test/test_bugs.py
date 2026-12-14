@@ -104,3 +104,36 @@ def test_b2_bgo_custom_input_edges(golden, tmp_path):
         custom_input_edges=custom,
     )
     np.testing.assert_array_equal(drm.monte_carlo_energies, custom.edges)
+
+
+@pytest.mark.parametrize("det", ["n0", "b0"])
+@pytest.mark.parametrize("mat_type", [0, 2])
+def test_b3_no_zero_division_on_degenerate_triangle(det, mat_type, golden, interpolator):
+    """B3: nearest-3 grid points on one great circle gave zero weights -> ZeroDivisionError."""
+    from gbm_drm_gen.drmgen import DRMGen, lu
+    from gbm_drm_gen.input_edges import tte_edges
+
+    n = lu.index(det)
+    edges_in = tte_edges["bgo" if n > 11 else "nai"]
+    g = DRMGen(
+        position_interpolator=interpolator,
+        det_number=n,
+        ebin_edge_in=edges_in,
+        mat_type=mat_type,
+        ebin_edge_out=golden[f"edges_out_{det}"],
+        occult=False,
+        time=30000.5,
+    )
+    row = int(np.searchsorted(edges_in, 100.0, side="right") - 1)
+
+    def area(az):
+        g.set_location_direct_sat_coord(az, 0.0)
+        m = np.array(g.matrix, dtype=np.float64)
+        assert np.all(np.isfinite(m)) and m.any()
+        return m[row].sum() if m.shape[0] == len(edges_in) - 1 else m[:, row].sum()
+
+    for az in (34, 46, 133, 214, 313):
+        a = area(az)
+        ref = 0.5 * (area(az - 0.5) + area(az + 0.5))
+        # 20 % of the neighbour mean, with a 1 cm^2 floor for the near-shadowed back side
+        assert abs(a - ref) < 0.2 * max(ref, 1.0), (az, a, ref)
