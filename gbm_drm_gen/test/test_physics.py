@@ -97,12 +97,15 @@ def circle(name):
 B3_XFAIL = pytest.mark.xfail(
     strict=True,
     reason="B3 (needs-user): trfind interpolates on the 3 nearest grid points with "
-    "|weights| sorted onto them, not on the enclosing triangle; ZeroDivisionError on "
-    "el=0 at 12 az, steps up to 17 % of peak area near the poles. docs/audit/b3.md",
+    "|weights| sorted onto them, not on the enclosing triangle: steps up to 17 % of "
+    "peak area near the poles; kept by user decision (R9 option b). docs/audit/b3.md",
 )
-# b0 along the az=90/270 meridian already passes with the current interpolation
+# Pass with the published interpolation: b0 along the az=90/270 meridian, and
+# every equator sweep since the B3 crash fix (91d1b50). The meridian steps near
+# the poles remain (user decision 2026-12-14, board R9 option b).
 SWEEPS = [
-    pytest.param(det, mt, circ, marks=() if (det, circ) == ("b0", "meridian_90_270") else B3_XFAIL,
+    pytest.param(det, mt, circ,
+                 marks=() if circ == "equator" or (det, circ) == ("b0", "meridian_90_270") else B3_XFAIL,
                  id=f"{det}-{mt}-{circ}")
     for det in ("n0", "n6", "b0")
     for mt in (0, 2)
