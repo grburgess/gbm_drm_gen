@@ -3,6 +3,7 @@ from glob import glob
 import numpy as np
 
 import collections
+import functools
 import re
 
 from numba import types
@@ -144,6 +145,7 @@ _all_dets = (
 )
 
 
+@functools.lru_cache(maxsize=None)
 def get_database(det):
 
     assert det in _all_dets
@@ -219,7 +221,15 @@ _all_dets = (
 
 def get_trigdat_precalc_database(det, mask):
 
+    return _get_trigdat_precalc_database(det, tuple(int(m) for m in np.asarray(mask).ravel()))
+
+
+@functools.lru_cache(maxsize=None)
+def _get_trigdat_precalc_database(det, mask):
+
     assert det in _all_dets
+
+    mask = np.array(mask, dtype=int)
 
     with h5py.File(path_to_trigdat_precalc_db, "r") as h5_database:
 
