@@ -41,6 +41,8 @@ Loop status: running
 - Per-process caches for all 14 detectors at 128 output channels: F_all 521 MB, D_all 260 MB, at_scat_t 226 MB, rsps_all 130 MB (≈ 1.14 GB); max RSS ≈ 2.2 GB after 2800 DRMs. Verified via maker measurement (resource.getrusage), 2026-12-14.
 - B3(b) fix 91d1b50: tests fail on 6b4b6a1, pass on HEAD; all 8 equator continuity sweeps now pass; 10 meridian sweeps (published interpolation) remain strict xfails. Verified via session-2 verifier, 2026-12-14.
 - The new kernel blends each (theta, phi) at_scat table once and adds it for both ±phi directions at full weight (the T4 reading in d6.md). Verified via source read of _scat_sum_serial, 2026-12-14.
+- D6 T3 fixed (2d809ec, user decision): last input-bin column 0 → ~0.25× previous (NaI; database ends 46.9 MeV) / ~0.9–1.05× (BGO); other entries ≤ 2.6e-13; test fails on 25aeaa3. Verified via session-3 verifier, 2026-12-14.
+- GOAL criteria 3 (decided exceptions count) and 5 (targets fixed 10×/20×) amended by the user 2026-12-14. Verified via user message, 2026-12-14.
 
 ## General rules
 <!-- stage 4 — consult before re-deriving.
@@ -61,9 +63,11 @@ Loop status: running
 - 2026-12-14 · B3: `trfind` sky interpolation uses the 3 nearest grid points with sorted |weights| (ZeroDivisionError at el=0 for 12 az; steps up to 17 % of peak area); enclosing-triangle alternative changes golden 100 keV area median 1e-7, p90 2.2 %, max 10.6 %, and still leaves a 6 % step at el 83–84 on the az 0/180 meridian · needs-user (board R9); criterion 3 blocked until decided. docs/audit/b3.md.
 - 2026-12-14 · D6 T4 (φ loop full weight on both halves) undecidable without the GBM table documentation or an official RSP2 near the limb · needs-user (R9).
 - 2026-12-14 · responsum cannot build/import on 3.12/NumPy 2 · board R8 to the user (not blocking; 2 skips).
-- 2026-12-14 · criteria 3 and 5 cannot PASS without GOAL wording from the user: criterion 5 is still marked PROVISIONAL (targets now met: A ~15×, B ~22×); criterion 3 continuity conflicts with the R9 option-(b) decision (10 meridian sweeps). Proposed: fix criterion 5 targets at 10× / 20×; criterion 3 accepts sweeps covered by a recorded user decision listed in skips.md · needs-user.
+- 2026-12-14 · (resolved 2026-12-14: GOAL amended) criteria 3 and 5 cannot PASS without GOAL wording from the user: criterion 5 is still marked PROVISIONAL (targets now met: A ~15×, B ~22×); criterion 3 continuity conflicts with the R9 option-(b) decision (10 meridian sweeps). Proposed: fix criterion 5 targets at 10× / 20×; criterion 3 accepts sweeps covered by a recorded user decision listed in skips.md · needs-user.
 - 2026-12-14 · memory: ~2.2 GB RSS per process with all 14 detectors cached; cosmogrb workers multiply this · flagged on board C6; options: drop rsps_all duplicate (130 MB), LRU cap.
 - 2026-12-14 · routing deviation: env fixes (uv metadata, threading layer), the golden script/test, the B3 diagnosis and the physics-test xfail edits were done by the orchestrator, not by routed makers; the verifier stayed independent. Keep makers for code from session 2 on.
+- 2026-12-14 · bench needs an idle machine: the user's other projects ran load ~76–100 during session 3; criterion 5 last measured idle at a99d83c (A 15×, B 22×); the T3 fix and any T4 change must be re-benched · needs a quiet window.
+- 2026-12-14 · BOARD log line (not written by this loop): "user: R9 T4 → responses before the φ-loop change are correct; reference gbm_drm_gen v1.0.5 (a9ed330, range(1)); range(2) from 008567e / v1.1.0 is the bug". Not acted on until the user confirms in this loop's session: it changes every mat2 matrix (median −2 %, up to −64 % at 100 keV) · needs-user.
 
 ## Advisor log
 <!-- one line per advisor call; see references/advisor-protocol.md -->
@@ -81,6 +85,7 @@ none
 2.2 · class:drm-speed round 2 · tier:sonnet high · maker: C4 control rebuilt (drops one theta/phi/k term, rel 1.0) + faithfulness check; par/_scat_sum_parallel removed; closest_dot kept (5.7× faster search, same choice on 1e5 dirs); drm_batch 64-position and drm_detectors 14-detector bit-identity tests; api.drm_detectors (threads, nogil); orchestrator un-xfailed the 6 equator sweeps (pass since B3 fix); commits f69ef49, a99d83c; bench (orchestrator, idle) A 15.1×/14.8×, B 22.2×/22.0× · verdict: verifier next
 2.3 · class:verify · tier:sonnet · verifier (fresh clone, GOAL §2–3) at a99d83c · verdict: 4/7 PASS (1 2 4 6, controls C1 C2 C4 C5 C6); gaps(3): C3 continuity (10 meridian sweeps strict-xfail by R9(b), criterion text unchanged), C5 met (A 13.6×, B 22.2×) but PROVISIONAL, C7 board §1/§2 stale → fixed by orchestrator after verdict
 3.1 · class:bug-regression (T3, user: fix) · tier:sonnet + orchestrator test · GOAL criteria 3/5 amended by the user (25aeaa3); T3 test (strict xfail at 25aeaa3) → fix 2d809ec: tmp_phot_bin gets in_edge[-1], last column 0 → ~0.25× prev (NaI; database ends 46.9 MeV) / ~1× (BGO), other entries ≤ 2.6e-13; golden/api/B1 compare all but the declared column; suite 256 passed 2 skipped 10 xfailed; C7 posted before commit · verdict: verifier after the machine is idle (another project's make_golden.py workers at ~90 % CPU ×5)
+3.2 · class:verify · tier:sonnet · verifier (fresh clone, amended GOAL §2–3) at 2d809ec · verdict: 5/7 PASS (1 2 3 4 6; controls C1–C6); C5 NOT MEASURED (load ~100 from the user's lensed_grb_251115a and GBM-background-model jobs; orchestrator bench under load 6.5×/10× invalid); C7 board stale → fixed by orchestrator after verdict
 
 ## Consult
 <!-- skills/files to read at session start, one per line -->
@@ -91,18 +96,18 @@ none
 ## Auto mode
 <!-- read by an auto session to decide continue-vs-halt against the ceiling BEFORE designing the session. -->
 - status: on
-- budget spent: 8 / 30
-- session-in-progress: yes 2026-12-14T09:40   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
+- budget spent: 10 / 30
+- session-in-progress: no   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
 - last wakeup: none
-- halt reason: none (2026-12-14 user approved GOAL edits for criteria 3 and 5)
+- halt reason: 2026-12-14 session 3: T4 decision only seen on the board (needs the user's confirmation); bench needs an idle machine; no wakeup scheduled
 
 ## Last session
 <!-- Session <k> of <max sessions> · <YYYY-MM-DD> · what happened · criteria <n>/<m> passing
      Next: <exact next action> -->
 
-Session 2 of 6 · 2026-12-14 · B3(b) crash fix (91d1b50), atmospheric-scattering speed (a99d83c: A ~15×, B ~22×, golden to 1e-10), drm_detectors added, C6 posted; verifier 4/7 (1 2 4 6). HALTED: criteria 3 and 5 need GOAL wording from the user.
-Next: user approves GOAL edits (criterion 5: targets fixed at 10×/20×, drop PROVISIONAL; criterion 3: decided exceptions in skips.md count). Then "continue the loop balrog-drm-audit" → session 3 = apply the GOAL edits, re-verify (expected 6–7/7: criterion 7 needs the board dates checked against git log, and the board file is untracked in cosmogrb), optional memory trim (drop rsps_all).
-Memory check (2026-12-14, s2): 4 facts added with method + date; 0 retractions; 2 open failures added (GOAL wording, memory).
+Session 3 of 6 · 2026-12-14 · GOAL criteria 3/5 amended by the user; D6 T3 fixed (2d809ec, C7 posted before commit); verifier 5/7 (1 2 3 4 6); criterion 5 not measured (machine load ~100 from other projects). HALTED: T4 decision seen only on the board (another session) → confirm with the user; bench needs an idle machine.
+Next: if the user confirms T4 → session 4 = T4 test against v1.0.5 (a9ed330) with range(1) (failing-first), restore range(1) in the new kernel (declared change for all mat2/mat1 golden cases, C row first), re-bench on an idle machine, verify (target 7/7).
+Memory check (2026-12-14, s3): 2 facts added; 0 retractions; 1 open failure resolved (GOAL wording), 2 added (idle machine, unconfirmed T4 board line).
 
 ## Superseded
 <!-- Retracted lines, kept verbatim for provenance. NOT READ AT RESUME — this
