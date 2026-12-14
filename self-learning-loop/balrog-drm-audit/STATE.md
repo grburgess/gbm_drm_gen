@@ -36,6 +36,7 @@ Loop status: running
 - `gbm_drm_gen.api.drm/drm_batch` are bit-identical to the stateful DRMGen on all 99 golden mat 0/2 cases and across 4 spawned processes. Verified via test_api + verifier, 2026-12-14.
 - B1 (mat_type=1 broadcast error) and B2 (BGO custom edges UnboundLocalError) fixed in 53345d9; tests fail on f0b86d0, pass on HEAD. Verified via verifier pre-fix worktree, 2026-12-14.
 - D6 (docs/audit/d6.md): T1, T2, T3 row alignment, T5 not bugs; T3 last input bin always zero (minor); T4 φ loop undecidable (half-weight reading: 100 keV area median −2.5 %). Verified via opus physics-audit scratch reimplementation reproducing golden to 4.4e-16, 2026-12-14.
+- User decision 2026-12-14 (R9): B3 option (b) — keep the published nearest-3 sorted-weight interpolation; fix only the ZeroDivisionError (fallback when the weights sum to 0) with a failing-first test; mat0/mat2 golden must not change. Consequence: the continuity sweeps keep steps up to ~17 % of peak, so criterion 3 continuity cannot pass as written — GOAL §2 wording needs the user (proposal: the 16 sweeps become documented, decided exceptions). Verified via user message, 2026-12-14.
 
 ## General rules
 <!-- stage 4 — consult before re-deriving.
@@ -83,14 +84,14 @@ none
 - budget spent: 5 / 30
 - session-in-progress: no   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
 - last wakeup: none
-- halt reason: 2026-12-14 board R9 needs-user (B3 sky interpolation + D6 T4); board protocol §6 → HALT + notify; no wakeup scheduled
+- halt reason: none (2026-12-14 R9 halt cleared: user chose B3 option (b); T4 left open, not blocking)
 
 ## Last session
 <!-- Session <k> of <max sessions> · <YYYY-MM-DD> · what happened · criteria <n>/<m> passing
      Next: <exact next action> -->
 
 Session 1 of 6 · 2026-12-14 · env on 3.12/NumPy 2 (5211951), golden 114 cases (7bbd7f1), baseline + profile (f0b86d0), R2 stateless API (953d918), B1/B2 fixed (53345d9), D6 written, B3 found and escalated (6bd8d8f); verifier 4/7 (C1 C2 C4 C6). HALTED: board R9 is needs-user.
-Next: user decides R9 (B3 option a/b/c; T4 source). Then "continue the loop balrog-drm-audit" → session 2 = drm-speed makers (sonnet high, golden-gated; scattering is 82–85 % of cost: batch at_scat across positions, hoist echan_integrator per grid point, drop string keys D4) + B3 per the decision + criterion 5 target fixed from the baseline.
+Next (R9 decided: B3 option b): "continue the loop balrog-drm-audit" → session 2 = B3(b) crash fix (bug-regression, sonnet) + drm-speed makers (sonnet high, golden-gated; scattering is 82–85 % of cost: batch at_scat across positions, hoist echan_integrator per grid point, drop string keys D4) + B3 per the decision + criterion 5 target fixed from the baseline.
 Memory check (2026-12-14): 7 verified facts added, each with method + date; 0 retractions; 1 open failure closed (gbmgeometry dependency, satisfied); 4 opened (B3, T4, responsum, routing deviation).
 
 ## Superseded
