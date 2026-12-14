@@ -138,12 +138,6 @@ def test_effective_area_continuous(interpolator, golden, det, mat_type, circ):
     assert jump.max() <= 0.05, (det, mat_type, circ, pts[int(jump.argmax())], jump.max())
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="D6 T3 (awaiting user decision): the last input bin (46.8-50 MeV NaI, "
-    "189-200 MeV BGO) is always zero because tmp_phot_bin has no in_edge[-1]. "
-    "docs/audit/d6.md",
-)
 @pytest.mark.parametrize("det, mat_type", [("n0", 0), ("n0", 2), ("b0", 0), ("b0", 2)])
 def test_last_input_bin_has_response(interpolator, golden, det, mat_type):
     """D6 T3: on the boresight the top input bin should see a response like its neighbour."""

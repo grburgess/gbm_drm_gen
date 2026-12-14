@@ -156,10 +156,10 @@ def _ein(database, n_in):
 
 
 def _tmp_phot_bin(in_edges, n_in):
-    n_tmp_phot_bin = 2 * n_in + n_in % 2
+    n_tmp_phot_bin = 2 * n_in + 1
 
     tmp_phot_bin = np.zeros(n_tmp_phot_bin)
-    tmp_phot_bin[::2] = in_edges[:-1]
+    tmp_phot_bin[::2] = in_edges
     tmp_phot_bin[1::2] = 10 ** (
         (np.log10(in_edges[:-1]) + np.log10(in_edges[1:])) / 2.0
     )

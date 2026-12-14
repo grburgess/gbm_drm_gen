@@ -650,10 +650,12 @@ class DRMGen(object):
     def _make_drm_numba(self, src_az, src_el, geo_az, geo_el):
 
         # move outside loop
-        n_tmp_phot_bin = 2 * self._nobins_in + self._nobins_in % 2
+        # 2 * n_in + 1 points: edges at even indices (incl. the top edge),
+        # log midpoints at odd indices
+        n_tmp_phot_bin = 2 * self._nobins_in + 1
 
         tmp_phot_bin = np.zeros(n_tmp_phot_bin)
-        tmp_phot_bin[::2] = self._in_edge[:-1]
+        tmp_phot_bin[::2] = self._in_edge
         tmp_phot_bin[1::2] = 10 ** (
             (np.log10(self._in_edge[:-1]) + np.log10(self._in_edge[1:])) / 2.0
         )
@@ -710,7 +712,7 @@ def _ensure_direct_final(g, F_all, F_ok, rsps_all, tmp_phot_bin, ein, epx_lo,
         binned_matrix = echan_integrator(
             diff_matrix, new_epx_lo, new_epx_hi, ichan, out_edge
         )
-        F_all[g, :-1, :] = _trapezoid(binned_matrix)
+        F_all[g] = _trapezoid(binned_matrix)
         F_ok[g] = 1
 
 
@@ -719,7 +721,7 @@ def _trapezoid(binned_matrix):
     # Integrate photon edge with trapazoid
     return (
         binned_matrix[::2, :][:-1, :] / 2.0
-        + binned_matrix[1::2, :][:-1, :]
+        + binned_matrix[1::2, :]
         + binned_matrix[2::2, :] / 2.0
     ) / 2.0
 
@@ -822,13 +824,20 @@ def _build_drm(
                                at_scat_t, il_low, il_high, l_frac)
             tmp_out2 *= coslat_corr
 
-            atscat_diff_matrix = atscat_highres_ephoton_interpolator(
-                tmp_phot_bin,  ein, tmp_out2)
-
-            # as the direct binned matrix: scattering fills rows [:-1]
+            # The interpolator returns len(first arg) - 1 rows (row i uses
+            # only edge i), so one placeholder entry is appended. Energies at
+            # or above the last tabulated energy ein[ienerg - 1] have no
+            # bracketing scattering row (the interpolator would read past the
+            # end of tmp_out2); like the direct response they stay zero.
+            n_ok = np.searchsorted(tmp_phot_bin, ein[ienerg - 1])
+            ext_phot_bin = np.empty(n_ok + 1)
+            ext_phot_bin[:-1] = tmp_phot_bin[:n_ok]
+            ext_phot_bin[-1] = tmp_phot_bin[n_ok - 1]
             sc = np.zeros((n_tmp_phot_bin, nobins_out))
-            sc[:-1, :] = atscat_diff_matrix
-            final_drm[:-1, :] += _trapezoid(sc)
+            sc[:n_ok, :] = atscat_highres_ephoton_interpolator(
+                ext_phot_bin, ein, tmp_out2)
+
+            final_drm += _trapezoid(sc)
 
     return final_drm
 

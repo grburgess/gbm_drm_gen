@@ -85,7 +85,12 @@ def test_drm_matches_stateful_and_golden(case, geometry, golden):
     rel = _rel(out, _stateful(case, geometry, golden))
     MAX_REL[0] = max(MAX_REL[0], rel)
     assert rel <= 1e-12
-    assert _rel(out, golden[case["id"]]) <= 1e-10
+    # declared change T3: golden is compared per test_golden.golden_error
+    # (all but the last input-bin column at 1e-10; last column checked apart)
+    from gbm_drm_gen.test.test_golden import golden_error
+
+    g_rel, zero_ok = golden_error(out, golden[case["id"]])
+    assert g_rel <= 1e-10 and zero_ok
 
 
 def test_zz_report_max_rel():

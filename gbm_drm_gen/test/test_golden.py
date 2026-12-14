@@ -33,9 +33,22 @@ def declared_changes():
 
 
 def golden_error(actual, golden):
-    """Max relative error over golden != 0, and the zero-entry check."""
+    """Max relative error over golden != 0, and the zero-entry check.
+
+    Declared change T3 (docs/audit/declared_changes.md): the last input-bin
+    column (matrix[:, -1]) was always 0 in the golden and now holds the
+    response. It is excluded from the 1e-10 comparison and checked instead:
+    golden column all 0; HEAD column finite, >= 0, and nonzero whenever the
+    golden matrix is not all zero. All other columns must match to RTOL.
+    """
     actual = np.asarray(actual, dtype=np.float64)
     assert actual.shape == golden.shape, (actual.shape, golden.shape)
+    last_g, last_a = golden[:, -1], actual[:, -1]
+    assert np.all(last_g == 0), "golden last input-bin column is not all 0"
+    assert np.all(np.isfinite(last_a)) and np.all(last_a >= 0), "T3 column not finite/non-negative"
+    if np.any(golden != 0):
+        assert np.any(last_a > 0), "T3 column is still all zero"
+    actual, golden = actual[:, :-1], golden[:, :-1]
     nz = golden != 0
     rel = float(np.max(np.abs(actual[nz] - golden[nz]) / np.abs(golden[nz]))) if nz.any() else 0.0
     scale = float(np.abs(golden).max())

@@ -55,23 +55,33 @@ def test_b1_scattered_only_matrix_builds_and_equals_m2_minus_m0(case, golden, in
     from gbm_drm_gen.input_edges import tte_edges
 
     n = lu.index(case["det"])
-    g = DRMGen(
-        position_interpolator=interpolator,
-        det_number=n,
-        ebin_edge_in=tte_edges["bgo" if n > 11 else "nai"],
-        mat_type=1,
-        ebin_edge_out=golden[f"edges_out_{case['det']}"],
-        occult=case["occult"],
-        time=case["time"],
-    )
-    g.set_location(case["ra"], case["dec"])
-    m1 = np.array(g.matrix, dtype=np.float64)
-    m0 = golden[_companion_id(case, 0)]
-    m2 = golden[_companion_id(case, 2)]
+
+    def head(mat_type):
+        g = DRMGen(
+            position_interpolator=interpolator,
+            det_number=n,
+            ebin_edge_in=tte_edges["bgo" if n > 11 else "nai"],
+            mat_type=mat_type,
+            ebin_edge_out=golden[f"edges_out_{case['det']}"],
+            occult=case["occult"],
+            time=case["time"],
+        )
+        g.set_location(case["ra"], case["dec"])
+        return np.array(g.matrix, dtype=np.float64)
+
+    m1, m2, m0 = head(1), head(2), head(0)
     assert m1.shape == m2.shape
+    # HEAD against HEAD: the full matrix, last input bin included
     err = np.abs(m1 - (m2 - m0)).max() / np.abs(m2).max()
     print(f"B1 {case['id']} max|m1-(m2-m0)|/max|m2| = {err:.3e}")
     assert err <= 1e-12
+    # HEAD m1 against golden m2 - m0: all but the last input-bin column
+    # (declared change T3; the golden last column is 0)
+    g2, g0 = golden[_companion_id(case, 2)], golden[_companion_id(case, 0)]
+    assert np.all(g2[:, -1] == 0) and np.all(g0[:, -1] == 0)
+    assert np.all(np.isfinite(m1[:, -1])) and np.all(m1[:, -1] >= 0)
+    gerr = np.abs(m1[:, :-1] - (g2 - g0)[:, :-1]).max() / np.abs(g2).max()
+    assert gerr <= 1e-12
 
 
 def test_b2_bgo_custom_input_edges(golden, tmp_path):
