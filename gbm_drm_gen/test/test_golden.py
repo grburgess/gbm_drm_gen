@@ -5,8 +5,16 @@ the first commit that imports on Python 3.12 / NumPy 2 (manifest
 ``generated_at_commit``), before any optimisation commit. HEAD must reproduce
 every stored case to 1e-10 relative; cases changed by a declared bug fix are
 listed in docs/audit/declared_changes.md.
+
+Declared change T4 (user decision 2026-12-14) touches every mat_type 1/2 case:
+the scattering sum now uses only the +phi column of ``double_phi_cent``
+(v1.0.5), while the golden matrices were made with both columns (v1.1.0). This
+module therefore puts both columns back on the cached databases for its
+duration (fixture ``v110_phi_table``), so all other code is still compared to
+1e-10; test_bugs.py::test_t4_* checks the one-column default.
 """
 
+import contextlib
 import json
 import re
 from pathlib import Path
@@ -54,6 +62,28 @@ def golden_error(actual, golden):
     scale = float(np.abs(golden).max())
     zero_ok = bool(np.all(np.abs(actual[~nz]) <= RTOL * scale))
     return rel, zero_ok
+
+
+@contextlib.contextmanager
+def v110_phi_columns():
+    """Both phi columns on the cached databases (the v1.1.0 loop the golden
+    matrices were made with, declared change T4); restored on exit."""
+    import h5py
+
+    from gbm_drm_gen.basersp_numba import _all_dets, get_database, path_to_balrog_db
+
+    with h5py.File(path_to_balrog_db, "r") as f, pytest.MonkeyPatch.context() as mp:
+        for det in _all_dets:
+            full = np.ascontiguousarray(f[det]["double_phi_cent"][()])
+            assert get_database(det).double_phi_cent.shape[1] == 1
+            mp.setattr(get_database(det), "double_phi_cent", full)
+        yield
+
+
+@pytest.fixture(scope="module", autouse=True)
+def v110_phi_table():
+    with v110_phi_columns():
+        yield
 
 
 @pytest.fixture(scope="module")
@@ -143,10 +173,10 @@ def _control_c4_build(golden, interpolator, monkeypatch, drop_one):
         if not drop_one:
             return out
         _, pts, term_slot = dg._scat_slots(theta_u, phi_u, gx, gy, gz, sf, grid)
-        n_phi = phi_u.shape[0]
+        n_phi, n_k = phi_u.shape
         best = None
         for t in range(term_slot.shape[0]):
-            i, j, k = t // (2 * n_phi), (t // 2) % n_phi, t % 2
+            i, j, k = t // (n_k * n_phi), (t // n_k) % n_phi, t % n_k
             blend = (at_scat_t[il_low, i, j] * l_frac
                      + at_scat_t[il_high, i, j] * (1 - l_frac))
             term = blend @ D_all[pts[term_slot[t]]]

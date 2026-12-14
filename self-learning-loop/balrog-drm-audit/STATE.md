@@ -67,7 +67,7 @@ Loop status: running
 - 2026-12-14 · memory: ~2.2 GB RSS per process with all 14 detectors cached; cosmogrb workers multiply this · flagged on board C6; options: drop rsps_all duplicate (130 MB), LRU cap.
 - 2026-12-14 · routing deviation: env fixes (uv metadata, threading layer), the golden script/test, the B3 diagnosis and the physics-test xfail edits were done by the orchestrator, not by routed makers; the verifier stayed independent. Keep makers for code from session 2 on.
 - 2026-12-14 · bench needs an idle machine: the user's other projects ran load ~76–100 during session 3; criterion 5 last measured idle at a99d83c (A 15×, B 22×); the T3 fix and any T4 change must be re-benched · needs a quiet window.
-- 2026-12-14 · BOARD log line (not written by this loop): "user: R9 T4 → responses before the φ-loop change are correct; reference gbm_drm_gen v1.0.5 (a9ed330, range(1)); range(2) from 008567e / v1.1.0 is the bug". Not acted on until the user confirms in this loop's session: it changes every mat2 matrix (median −2 %, up to −64 % at 100 keV) · needs-user.
+- 2026-12-14 · BOARD log line (not written by this loop): "user: R9 T4 → responses before the φ-loop change are correct; reference gbm_drm_gen v1.0.5 (a9ed330, range(1)); range(2) from 008567e / v1.1.0 is the bug". Not acted on until the user confirms in this loop's session: it changes every mat2 matrix (median −2 %, up to −64 % at 100 keV) · needs-user. RESOLVED 2026-12-14: user confirmed in this session ("confirm") → restore range(1) only; T1/T2/T5 (008567e fixes D6 found correct) stay.
 
 ## Advisor log
 <!-- one line per advisor call; see references/advisor-protocol.md -->
@@ -97,9 +97,9 @@ none
 <!-- read by an auto session to decide continue-vs-halt against the ceiling BEFORE designing the session. -->
 - status: on
 - budget spent: 10 / 30
-- session-in-progress: no   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
+- session-in-progress: yes 2026-12-14T15:00   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
 - last wakeup: none
-- halt reason: 2026-12-14 session 3: T4 decision only seen on the board (needs the user's confirmation); bench needs an idle machine; no wakeup scheduled
+- halt reason: none (2026-12-14 user confirmed T4 → session 4)
 
 ## Last session
 <!-- Session <k> of <max sessions> · <YYYY-MM-DD> · what happened · criteria <n>/<m> passing

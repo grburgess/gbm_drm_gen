@@ -76,7 +76,12 @@ def test_b1_scattered_only_matrix_builds_and_equals_m2_minus_m0(case, golden, in
     print(f"B1 {case['id']} max|m1-(m2-m0)|/max|m2| = {err:.3e}")
     assert err <= 1e-12
     # HEAD m1 against golden m2 - m0: all but the last input-bin column
-    # (declared change T3; the golden last column is 0)
+    # (declared change T3; the golden last column is 0), with both phi
+    # columns as the golden was made (declared change T4)
+    from gbm_drm_gen.test.test_golden import v110_phi_columns
+
+    with v110_phi_columns():
+        m1 = head(1)
     g2, g0 = golden[_companion_id(case, 2)], golden[_companion_id(case, 0)]
     assert np.all(g2[:, -1] == 0) and np.all(g0[:, -1] == 0)
     assert np.all(np.isfinite(m1[:, -1])) and np.all(m1[:, -1] >= 0)
@@ -147,3 +152,59 @@ def test_b3_no_zero_division_on_degenerate_triangle(det, mat_type, golden, inter
         ref = 0.5 * (area(az - 0.5) + area(az + 0.5))
         # 20 % of the neighbour mean, with a 1 cm^2 floor for the near-shadowed back side
         assert abs(a - ref) < 0.2 * max(ref, 1.0), (az, a, ref)
+
+
+def _v105_at_scat(db, rsps_all, at_scat_t, out_edge, gx, gy, gz, il_low, il_high, l_frac):
+    """Plain-NumPy scattering sum with the gbm_drm_gen v1.0.5 (a9ed330) phi loop:
+    ``for k in range(1)``, i.e. only ``double_phi_cent[:, 0]`` (the +phi column).
+    The latitude pair (D6 T2) and the closest-grid-point rule (D6 T5) are the
+    current ones, so the phi loop is the only difference from the kernel."""
+    from gbm_drm_gen.matrix_functions import echan_integrator, geo_to_space
+
+    sf = np.arctan(1.0) / 45.0
+    grid = db.grid_points_list
+    phi0 = np.asarray(db.double_phi_cent)[:, 0]
+    out = np.zeros((at_scat_t.shape[3], len(out_edge) - 1))
+    for i, theta in enumerate(db.theta_cent):
+        for j, phi in enumerate(phi0):
+            _, _, _, az, el = geo_to_space(theta, phi, gx, gy, gz)
+            plat, plon = el * sf, az * sf
+            P = np.array([np.cos(plat) * np.cos(plon), np.cos(plat) * np.sin(plon), np.sin(plat)])
+            g = int(np.argmax(grid @ P))
+            D = echan_integrator(rsps_all[g], db.epx_lo, db.epx_hi, db.ichan, out_edge)
+            lo = at_scat_t[il_low, i, j].astype(np.float64)
+            hi = at_scat_t[il_high, i, j].astype(np.float64)
+            blend = lo * l_frac + hi * (1 - l_frac)
+            out += blend @ D
+    return out
+
+
+@pytest.mark.parametrize("det", ["n0", "b0"])
+@pytest.mark.parametrize(
+    "geo",
+    [(120.0, 40.0, 30.0, 200.0, 3, 4, 0.3), (150.0, 300.0, 80.0, 10.0, 8, 9, 0.75)],
+    ids=["g1", "g2"],
+)
+def test_t4_scattering_uses_v105_phi_loop(det, geo, golden):
+    """T4 (user decision 2026-12-14): v1.0.5 summed the atmospheric scattering
+    over +phi only (range(1)); range(2) from 008567e / v1.1.0 is the bug."""
+    from gbm_drm_gen.basersp_numba import get_database
+    from gbm_drm_gen.drmgen import _db_arrays, at_scat
+    from gbm_drm_gen.matrix_functions import geocoords
+
+    db = get_database(det)
+    rsps_all, at_scat_t, _, _ = _db_arrays(db)
+    out_edge = np.asarray(golden[f"edges_out_{det}"], dtype=np.float64)
+    theta_geo, phi_geo, theta_src, phi_src, il_low, il_high, l_frac = geo
+    gx, gy, gz, _ = geocoords(*np.deg2rad([theta_geo, phi_geo, theta_src, phi_src]))
+
+    n_grid = rsps_all.shape[0]
+    got = at_scat(
+        db.theta_cent, db.double_phi_cent, gx, gy, gz, np.arctan(1.0) / 45.0,
+        db.grid_points_list, np.zeros((n_grid, rsps_all.shape[1], len(out_edge) - 1)),
+        np.zeros(n_grid, np.uint8), rsps_all, db.epx_lo, db.epx_hi, db.ichan, out_edge,
+        at_scat_t, il_low, il_high, l_frac,
+    )
+    want = _v105_at_scat(db, rsps_all, at_scat_t, out_edge, gx, gy, gz, il_low, il_high, l_frac)
+    assert want.any()
+    assert np.max(np.abs(got - want)) <= 1e-12 * np.abs(want).max()

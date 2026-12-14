@@ -95,7 +95,12 @@ class DetDatabase_numba(object):
         self.lat_cent = self._detector_group["lat_cent"][()]
         self.theta_cent = self._detector_group["theta_cent"][()]
         self.phi_cent = self._detector_group["phi_cent"][()]
-        self.double_phi_cent = self._detector_group["double_phi_cent"][()]
+        # D6 T4 (user decision 2026-12-14): the scattering sum uses only the
+        # +phi column, as in v1.0.5 (a9ed330, `for k in range(1)`); summing
+        # both columns (008567e / v1.1.0) was the bug. The kernel loops over
+        # the columns given here.
+        self.double_phi_cent = np.ascontiguousarray(
+            self._detector_group["double_phi_cent"][()][:, :1])
 
         self.X = self._detector_group["X"][()]
         self.Y = self._detector_group["Y"][()]

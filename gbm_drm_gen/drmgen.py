@@ -844,14 +844,17 @@ def _build_drm(
 
 @nb.njit(fastmath=True, parallel=False)
 def _scat_slots(theta_u, phi_u, gx, gy, gz, sf, grid_points_list):
-    """Group the 2 * n_theta * n_phi scattering terms by nearest grid point.
+    """Group the n_theta * n_phi * n_k scattering terms by nearest grid point.
 
-    Returns (n_slots, pts, term_slot): grid index of each slot and the slot of
-    every term, terms ordered (theta, phi, +-phi).
+    n_k = phi_u.shape[1] is the number of phi columns summed (1 since D6 T4,
+    see DetDatabase_numba.double_phi_cent). Returns (n_slots, pts, term_slot):
+    grid index of each slot and the slot of every term, terms ordered
+    (theta, phi, k).
     """
     num_theta = theta_u.shape[0]
     num_phi = phi_u.shape[0]
-    n_terms = num_theta * num_phi * 2
+    n_k = phi_u.shape[1]
+    n_terms = num_theta * num_phi * n_k
     slot = np.full(grid_points_list.shape[0], -1, np.int64)
     pts = np.empty(n_terms, np.int64)
     term_slot = np.empty(n_terms, np.int64)
@@ -859,7 +862,7 @@ def _scat_slots(theta_u, phi_u, gx, gy, gz, sf, grid_points_list):
     t = 0
     for i in range(num_theta):
         for j in range(num_phi):
-            for k in range(2):
+            for k in range(n_k):
                 dirx, diry, dirz, az, el = geo_to_space(
                     theta_u[i], phi_u[j, k], gx, gy, gz)
                 plat = el * sf
@@ -887,10 +890,10 @@ def _scat_slots(theta_u, phi_u, gx, gy, gz, sf, grid_points_list):
 @nb.njit(fastmath=True, parallel=False)
 def _scat_sum_serial(n_slots, pts, term_slot, D_all, D_ok, rsps_all, epx_lo,
                      epx_hi, ichan, out_edge, at_scat_t, il_low, il_high,
-                     l_frac, num_phi):
+                     l_frac, num_phi, n_k):
     ienerg = at_scat_t.shape[3]
     n_out = D_all.shape[2]
-    # each (i, j) at_scat matrix is shared by its two (+-phi) directions
+    # each (i, j) at_scat matrix is shared by its n_k phi directions
     acc = np.zeros((n_slots, ienerg * ienerg))
     blend = np.empty(ienerg * ienerg)
     t = 0
@@ -900,7 +903,7 @@ def _scat_sum_serial(n_slots, pts, term_slot, D_all, D_ok, rsps_all, epx_lo,
             hi = at_scat_t[il_high, i, j].ravel()
             for a in range(ienerg * ienerg):
                 blend[a] = lo[a] * l_frac + hi[a] * (1 - l_frac)
-            for k in range(2):
+            for k in range(n_k):
                 s = term_slot[t]
                 for a in range(ienerg * ienerg):
                     acc[s, a] += blend[a]
@@ -921,7 +924,7 @@ def _scat_sum_serial(n_slots, pts, term_slot, D_all, D_ok, rsps_all, epx_lo,
 def at_scat(theta_u, phi_u, gx, gy, gz, sf, grid_points_list, D_all, D_ok,
             rsps_all, epx_lo, epx_hi, ichan, out_edge, at_scat_t, il_low,
             il_high, l_frac):
-    """Sum over the (theta, phi, +-phi) scattering terms.
+    """Sum over the (theta, phi, k) scattering terms, k over phi_u's columns.
 
     Terms whose nearest direct-matrix grid point coincides are summed first,
     then multiplied once by the (cached) binned direct matrix of that point.
@@ -931,7 +934,8 @@ def at_scat(theta_u, phi_u, gx, gy, gz, sf, grid_points_list, D_all, D_ok,
     num_phi = phi_u.shape[0]
     return _scat_sum_serial(
         n_slots, pts, term_slot, D_all, D_ok, rsps_all, epx_lo, epx_hi,
-        ichan, out_edge, at_scat_t, il_low, il_high, l_frac, num_phi)
+        ichan, out_edge, at_scat_t, il_low, il_high, l_frac, num_phi,
+        phi_u.shape[1])
 
 
 @nb.njit(parallel=True, fastmath=True)
