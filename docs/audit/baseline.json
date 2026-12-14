@@ -1,0 +1,18 @@
+{
+  "task_A_median_s": 0.15662429109215736,
+  "task_B_median_s": 9.254644917324185,
+  "task_A_direct_s": 0.02883500000461936,
+  "task_A_scatter_s": 0.127789291087538,
+  "task_B_direct_s": 1.4123793761245906,
+  "task_B_scatter_s": 7.842265541199595,
+  "task_B_direct_note": "200 positions timed, scaled x5",
+  "implementation": "stateful DRMGen (set_time/set_location)",
+  "git_commit": "7bbd7f1d8b48f346220aaea94afc5ac2977b85a9",
+  "numba_version": "0.68.1",
+  "numpy_version": "2.5.5",
+  "NUMBA_NUM_THREADS": "8",
+  "THREADING_LAYER": "workqueue",
+  "numba_get_num_threads": 8,
+  "machine": "Apple M1 Max",
+  "date": "2026-12-14"
+}
