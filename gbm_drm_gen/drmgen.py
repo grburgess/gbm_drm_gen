@@ -959,7 +959,8 @@ def _build_drm(
         diff_matrix, new_epx_lo, new_epx_hi, ichan, out_edge
     )
     if matrix_type == 1:
-        binned_matrix = atscat_diff_matrix
+        binned_matrix = np.zeros_like(binned_matrix)
+        binned_matrix[:-1, :] = atscat_diff_matrix
     if matrix_type == 2:
         # TODO: Why :-1 ?
         binned_matrix[:-1, :] += atscat_diff_matrix

@@ -109,7 +109,7 @@ class DRMGenTTE(DRMGen):
                 assert isinstance(
                     custom_input_edges, BgoTTEEdges), f"custom edges are not an instance of BgoTTEEdges!"
 
-                self._in_edge = custom_input_edges.edges
+                in_edge = custom_input_edges.edges
 
         else:
 
