@@ -1,0 +1,1773 @@
+{
+ "generated_at_commit": "521195144c85d6e542bdd197948a61f5a7468ce1",
+ "package_tree_dirty": false,
+ "python": "3.12.16",
+ "numpy": "2.5.5",
+ "numba": "0.68.1",
+ "poshist": "inputs/posthist.fit (copy of cosmogrb/cosmogrb/data/posthist.fit)",
+ "T0": 576201540.940077,
+ "times": [
+  1.0,
+  30000.5,
+  70000.25
+ ],
+ "construction": "DRMGen(position_interpolator=from_poshist(POSHIST, T0), det_number, ebin_edge_in=tte_edges[nai|bgo], mat_type, ebin_edge_out=edges_out_<det>, occult, time); set_time(time); set_location(ra, dec); matrix",
+ "raises_note": "cases with 'raises' have no stored matrix: the code at capture could not build them",
+ "tolerance": "max |a-g|/|g| over g != 0 <= 1e-10; |a| <= 1e-10 * max|g| where g == 0",
+ "cases": [
+  {
+   "id": "c000_n0_m2_o0",
+   "det": "n0",
+   "time": 1.0,
+   "ra": 247.96806121856514,
+   "dec": -79.18464534275311,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 32.67261581425635,
+   "n_nonzero": 12037
+  },
+  {
+   "id": "c001_n0_m2_o0",
+   "det": "n0",
+   "time": 1.0,
+   "ra": 267.8551472284792,
+   "dec": -19.883327152378126,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 13.203833888461318,
+   "n_nonzero": 12013
+  },
+  {
+   "id": "c002_n0_m2_o0",
+   "det": "n0",
+   "time": 1.0,
+   "ra": 67.96806121856515,
+   "dec": 79.18464534275311,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.243716441842258,
+   "n_nonzero": 11928
+  },
+  {
+   "id": "c003_n0_m0_o0",
+   "det": "n0",
+   "time": 30000.5,
+   "ra": 162.56690271862502,
+   "dec": 55.09583367180421,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 25.38026927058071,
+   "n_nonzero": 12028
+  },
+  {
+   "id": "c004_n0_m1_o0",
+   "det": "n0",
+   "time": 70000.25,
+   "ra": 326.1070895525939,
+   "dec": 34.69809149337138,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c005_n0_m0_o0",
+   "det": "n0",
+   "time": 70000.25,
+   "ra": 326.1070895525939,
+   "dec": 34.69809149337138,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 10.578932205025902,
+   "n_nonzero": 11995
+  },
+  {
+   "id": "c006_n0_m2_o0",
+   "det": "n0",
+   "time": 70000.25,
+   "ra": 326.1070895525939,
+   "dec": 34.69809149337138,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 10.638538558001612,
+   "n_nonzero": 12001
+  },
+  {
+   "id": "c007_n1_m2_o0",
+   "det": "n1",
+   "time": 30000.5,
+   "ra": 97.20529118045084,
+   "dec": 64.36104294882963,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 34.03508275226373,
+   "n_nonzero": 12022
+  },
+  {
+   "id": "c008_n1_m2_o0",
+   "det": "n1",
+   "time": 30000.5,
+   "ra": 91.55975432087394,
+   "dec": 4.49956681260035,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 15.185903823681299,
+   "n_nonzero": 11996
+  },
+  {
+   "id": "c009_n1_m2_o0",
+   "det": "n1",
+   "time": 30000.5,
+   "ra": 277.20529118045084,
+   "dec": -64.36104294882963,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.68805628488842,
+   "n_nonzero": 11932
+  },
+  {
+   "id": "c010_n1_m0_o0",
+   "det": "n1",
+   "time": 70000.25,
+   "ra": 185.22102050008098,
+   "dec": -19.788753926547844,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 2.782650457660365,
+   "n_nonzero": 11062
+  },
+  {
+   "id": "c011_n1_m1_o0",
+   "det": "n1",
+   "time": 1.0,
+   "ra": 152.24006170934842,
+   "dec": 11.09302609801911,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c012_n1_m0_o0",
+   "det": "n1",
+   "time": 1.0,
+   "ra": 152.24006170934842,
+   "dec": 11.09302609801911,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 4.058167194798562,
+   "n_nonzero": 11157
+  },
+  {
+   "id": "c013_n1_m2_o0",
+   "det": "n1",
+   "time": 1.0,
+   "ra": 152.24006170934842,
+   "dec": 11.09302609801911,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 4.097499817051508,
+   "n_nonzero": 11905
+  },
+  {
+   "id": "c014_n2_m2_o0",
+   "det": "n2",
+   "time": 70000.25,
+   "ra": 315.4857550928068,
+   "dec": 39.208692735442455,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 35.46149625552553,
+   "n_nonzero": 12003
+  },
+  {
+   "id": "c015_n2_m2_o0",
+   "det": "n2",
+   "time": 70000.25,
+   "ra": 249.58754183608988,
+   "dec": 18.425628170841865,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 13.056341149872937,
+   "n_nonzero": 11952
+  },
+  {
+   "id": "c016_n2_m2_o0",
+   "det": "n2",
+   "time": 70000.25,
+   "ra": 135.4857550928068,
+   "dec": -39.208692735442455,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.707069577098798,
+   "n_nonzero": 11891
+  },
+  {
+   "id": "c017_n2_m0_o0",
+   "det": "n2",
+   "time": 1.0,
+   "ra": 199.93868242469463,
+   "dec": 35.50380041124512,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 4.429966568967479,
+   "n_nonzero": 11352
+  },
+  {
+   "id": "c018_n2_m1_o0",
+   "det": "n2",
+   "time": 30000.5,
+   "ra": 136.37388670498135,
+   "dec": -60.238593807492954,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c019_n2_m0_o0",
+   "det": "n2",
+   "time": 30000.5,
+   "ra": 136.37388670498135,
+   "dec": -60.238593807492954,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.300540049265297,
+   "n_nonzero": 11634
+  },
+  {
+   "id": "c020_n2_m2_o0",
+   "det": "n2",
+   "time": 30000.5,
+   "ra": 136.37388670498135,
+   "dec": -60.238593807492954,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.300540049265297,
+   "n_nonzero": 11887
+  },
+  {
+   "id": "c021_n3_m2_o0",
+   "det": "n3",
+   "time": 1.0,
+   "ra": 85.93063725285599,
+   "dec": -51.284500609519085,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 33.57251725575077,
+   "n_nonzero": 12036
+  },
+  {
+   "id": "c022_n3_m2_o0",
+   "det": "n3",
+   "time": 1.0,
+   "ra": 15.78558708583196,
+   "dec": -22.962627233773045,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 14.41238619731503,
+   "n_nonzero": 12017
+  },
+  {
+   "id": "c023_n3_m2_o0",
+   "det": "n3",
+   "time": 1.0,
+   "ra": 265.93063725285595,
+   "dec": 51.284500609519085,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.4861836528434065,
+   "n_nonzero": 11209
+  },
+  {
+   "id": "c024_n3_m0_o0",
+   "det": "n3",
+   "time": 30000.5,
+   "ra": 64.50530273750778,
+   "dec": -32.2126964999257,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.501473155886142,
+   "n_nonzero": 11629
+  },
+  {
+   "id": "c025_n3_m1_o0",
+   "det": "n3",
+   "time": 70000.25,
+   "ra": 176.80471365052645,
+   "dec": -1.4436735861261571,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c026_n3_m0_o0",
+   "det": "n3",
+   "time": 70000.25,
+   "ra": 176.80471365052645,
+   "dec": -1.4436735861261571,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 4.8111327918941615,
+   "n_nonzero": 11636
+  },
+  {
+   "id": "c027_n3_m2_o0",
+   "det": "n3",
+   "time": 70000.25,
+   "ra": 176.80471365052645,
+   "dec": -1.4436735861261571,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 4.922206656486917,
+   "n_nonzero": 11954
+  },
+  {
+   "id": "c028_n4_m2_o0",
+   "det": "n4",
+   "time": 30000.5,
+   "ra": 314.347579983362,
+   "dec": 11.958367972634747,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 32.591259016242375,
+   "n_nonzero": 12014
+  },
+  {
+   "id": "c029_n4_m2_o0",
+   "det": "n4",
+   "time": 30000.5,
+   "ra": 253.80624705484684,
+   "dec": 5.946538440424347,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 12.958390903052704,
+   "n_nonzero": 11990
+  },
+  {
+   "id": "c030_n4_m2_o0",
+   "det": "n4",
+   "time": 30000.5,
+   "ra": 134.34757998336198,
+   "dec": -11.958367972634747,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.739920296521504,
+   "n_nonzero": 11920
+  },
+  {
+   "id": "c031_n4_m0_o0",
+   "det": "n4",
+   "time": 70000.25,
+   "ra": 152.21705869951833,
+   "dec": 44.53921278025969,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.0312854392770285,
+   "n_nonzero": 11304
+  },
+  {
+   "id": "c032_n4_m1_o0",
+   "det": "n4",
+   "time": 1.0,
+   "ra": 242.8514167131238,
+   "dec": 60.41855471725961,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c033_n4_m0_o0",
+   "det": "n4",
+   "time": 1.0,
+   "ra": 242.8514167131238,
+   "dec": 60.41855471725961,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.74440747679721,
+   "n_nonzero": 11401
+  },
+  {
+   "id": "c034_n4_m2_o0",
+   "det": "n4",
+   "time": 1.0,
+   "ra": 242.8514167131238,
+   "dec": 60.41855471725961,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.74440747679721,
+   "n_nonzero": 11902
+  },
+  {
+   "id": "c035_n5_m2_o0",
+   "det": "n5",
+   "time": 70000.25,
+   "ra": 348.4930828551543,
+   "dec": -6.644190788780691,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 33.98471825686185,
+   "n_nonzero": 12032
+  },
+  {
+   "id": "c036_n5_m2_o0",
+   "det": "n5",
+   "time": 70000.25,
+   "ra": 288.32617604821894,
+   "dec": -3.31650650910636,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 15.191972019587304,
+   "n_nonzero": 12025
+  },
+  {
+   "id": "c037_n5_m2_o0",
+   "det": "n5",
+   "time": 70000.25,
+   "ra": 168.49308285515428,
+   "dec": 6.644190788780691,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.359335877632903,
+   "n_nonzero": 11944
+  },
+  {
+   "id": "c038_n5_m0_o0",
+   "det": "n5",
+   "time": 1.0,
+   "ra": 291.56446653442026,
+   "dec": 38.93887730423686,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 3.2918058992924664,
+   "n_nonzero": 11598
+  },
+  {
+   "id": "c039_n5_m1_o0",
+   "det": "n5",
+   "time": 30000.5,
+   "ra": 337.32337445501486,
+   "dec": 46.03962700630019,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c040_n5_m0_o0",
+   "det": "n5",
+   "time": 30000.5,
+   "ra": 337.32337445501486,
+   "dec": 46.03962700630019,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 28.064193039614455,
+   "n_nonzero": 12032
+  },
+  {
+   "id": "c041_n5_m2_o0",
+   "det": "n5",
+   "time": 30000.5,
+   "ra": 337.32337445501486,
+   "dec": 46.03962700630019,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 28.093578761524036,
+   "n_nonzero": 12035
+  },
+  {
+   "id": "c042_n6_m2_o0",
+   "det": "n6",
+   "time": 1.0,
+   "ra": 165.6314928066316,
+   "dec": -48.71616607279095,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 33.29802186891551,
+   "n_nonzero": 11972
+  },
+  {
+   "id": "c043_n6_m2_o0",
+   "det": "n6",
+   "time": 1.0,
+   "ra": 96.48481823423062,
+   "dec": -22.069139358997813,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 12.884579621086095,
+   "n_nonzero": 11957
+  },
+  {
+   "id": "c044_n6_m2_o0",
+   "det": "n6",
+   "time": 1.0,
+   "ra": 345.63149280663157,
+   "dec": 48.71616607279095,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.679500334554628,
+   "n_nonzero": 11566
+  },
+  {
+   "id": "c045_n6_m0_o0",
+   "det": "n6",
+   "time": 30000.5,
+   "ra": 0.8627623815215876,
+   "dec": 32.938334934576055,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.000702036392967,
+   "n_nonzero": 11664
+  },
+  {
+   "id": "c046_n6_m1_o0",
+   "det": "n6",
+   "time": 70000.25,
+   "ra": 305.8231082174707,
+   "dec": -25.8082590183916,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c047_n6_m0_o0",
+   "det": "n6",
+   "time": 70000.25,
+   "ra": 305.8231082174707,
+   "dec": -25.8082590183916,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 2.862376447886814,
+   "n_nonzero": 11510
+  },
+  {
+   "id": "c048_n6_m2_o0",
+   "det": "n6",
+   "time": 70000.25,
+   "ra": 305.8231082174707,
+   "dec": -25.8082590183916,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 3.624188045299619,
+   "n_nonzero": 11873
+  },
+  {
+   "id": "c049_n7_m2_o0",
+   "det": "n7",
+   "time": 30000.5,
+   "ra": 229.36416172356337,
+   "dec": 16.28387400732304,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 33.09699195583723,
+   "n_nonzero": 12007
+  },
+  {
+   "id": "c050_n7_m2_o0",
+   "det": "n7",
+   "time": 30000.5,
+   "ra": 168.35891853078465,
+   "dec": 8.059319986044418,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 14.241432414906647,
+   "n_nonzero": 11991
+  },
+  {
+   "id": "c051_n7_m2_o0",
+   "det": "n7",
+   "time": 30000.5,
+   "ra": 49.364161723563384,
+   "dec": -16.28387400732304,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.631901201418325,
+   "n_nonzero": 11315
+  },
+  {
+   "id": "c052_n7_m0_o0",
+   "det": "n7",
+   "time": 70000.25,
+   "ra": 29.32084690667788,
+   "dec": 34.28163981785865,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.166124380032466,
+   "n_nonzero": 11474
+  },
+  {
+   "id": "c053_n7_m1_o0",
+   "det": "n7",
+   "time": 1.0,
+   "ra": 339.45138241966697,
+   "dec": -10.03982495221149,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c054_n7_m0_o0",
+   "det": "n7",
+   "time": 1.0,
+   "ra": 339.45138241966697,
+   "dec": -10.03982495221149,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 3.6191629604392688,
+   "n_nonzero": 10958
+  },
+  {
+   "id": "c055_n7_m2_o0",
+   "det": "n7",
+   "time": 1.0,
+   "ra": 339.45138241966697,
+   "dec": -10.03982495221149,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 3.6191629604392688,
+   "n_nonzero": 10958
+  },
+  {
+   "id": "c056_n8_m2_o0",
+   "det": "n8",
+   "time": 70000.25,
+   "ra": 136.8470704940109,
+   "dec": -37.71029789131167,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 33.50422519469543,
+   "n_nonzero": 11977
+  },
+  {
+   "id": "c057_n8_m2_o0",
+   "det": "n8",
+   "time": 70000.25,
+   "ra": 71.39560447671774,
+   "dec": -17.808383640516073,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 14.595905721935102,
+   "n_nonzero": 11953
+  },
+  {
+   "id": "c058_n8_m2_o0",
+   "det": "n8",
+   "time": 70000.25,
+   "ra": 316.8470704940109,
+   "dec": 37.71029789131167,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.523918864382205,
+   "n_nonzero": 11901
+  },
+  {
+   "id": "c059_n8_m0_o0",
+   "det": "n8",
+   "time": 1.0,
+   "ra": 44.820623113944684,
+   "dec": 41.96061008432665,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.388821013902099,
+   "n_nonzero": 11758
+  },
+  {
+   "id": "c060_n8_m1_o0",
+   "det": "n8",
+   "time": 30000.5,
+   "ra": 109.9063903233147,
+   "dec": 48.62590204449474,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c061_n8_m0_o0",
+   "det": "n8",
+   "time": 30000.5,
+   "ra": 109.9063903233147,
+   "dec": 48.62590204449474,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 2.9048753589432783,
+   "n_nonzero": 11181
+  },
+  {
+   "id": "c062_n8_m2_o0",
+   "det": "n8",
+   "time": 30000.5,
+   "ra": 109.9063903233147,
+   "dec": 48.62590204449474,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 2.9261850497598223,
+   "n_nonzero": 11875
+  },
+  {
+   "id": "c063_n9_m2_o0",
+   "det": "n9",
+   "time": 1.0,
+   "ra": 227.24792896755244,
+   "dec": -31.178076771123163,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 33.5325288947556,
+   "n_nonzero": 12036
+  },
+  {
+   "id": "c064_n9_m2_o0",
+   "det": "n9",
+   "time": 1.0,
+   "ra": 163.53542123982342,
+   "dec": -15.001826705086941,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 15.006658995820738,
+   "n_nonzero": 12021
+  },
+  {
+   "id": "c065_n9_m2_o0",
+   "det": "n9",
+   "time": 1.0,
+   "ra": 47.24792896755245,
+   "dec": 31.178076771123163,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.3225946606614105,
+   "n_nonzero": 11922
+  },
+  {
+   "id": "c066_n9_m0_o0",
+   "det": "n9",
+   "time": 30000.5,
+   "ra": 179.08964718934465,
+   "dec": -66.82213494995554,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.5394115819086505,
+   "n_nonzero": 11906
+  },
+  {
+   "id": "c067_n9_m1_o0",
+   "det": "n9",
+   "time": 70000.25,
+   "ra": 154.16696864405193,
+   "dec": 27.120406705461928,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c068_n9_m0_o0",
+   "det": "n9",
+   "time": 70000.25,
+   "ra": 154.16696864405193,
+   "dec": 27.120406705461928,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 10.08842116205777,
+   "n_nonzero": 11989
+  },
+  {
+   "id": "c069_n9_m2_o0",
+   "det": "n9",
+   "time": 70000.25,
+   "ra": 154.16696864405193,
+   "dec": 27.120406705461928,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 10.171297319063036,
+   "n_nonzero": 11995
+  },
+  {
+   "id": "c070_na_m2_o0",
+   "det": "na",
+   "time": 30000.5,
+   "ra": 134.51865243043298,
+   "dec": -12.84413315789989,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 31.30184560106232,
+   "n_nonzero": 12068
+  },
+  {
+   "id": "c071_na_m2_o0",
+   "det": "na",
+   "time": 30000.5,
+   "ra": 73.89398893499717,
+   "dec": -6.381599554484367,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 13.883240676625277,
+   "n_nonzero": 12048
+  },
+  {
+   "id": "c072_na_m2_o0",
+   "det": "na",
+   "time": 30000.5,
+   "ra": 314.51865243043295,
+   "dec": 12.84413315789989,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.090911109305081,
+   "n_nonzero": 11969
+  },
+  {
+   "id": "c073_na_m0_o0",
+   "det": "na",
+   "time": 70000.25,
+   "ra": 173.9073777789133,
+   "dec": -49.72183447459204,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.964806119538206,
+   "n_nonzero": 11709
+  },
+  {
+   "id": "c074_na_m1_o0",
+   "det": "na",
+   "time": 1.0,
+   "ra": 45.58840030448553,
+   "dec": 1.0238297923300863,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c075_na_m0_o0",
+   "det": "na",
+   "time": 1.0,
+   "ra": 45.58840030448553,
+   "dec": 1.0238297923300863,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 4.071837973277081,
+   "n_nonzero": 11161
+  },
+  {
+   "id": "c076_na_m2_o0",
+   "det": "na",
+   "time": 1.0,
+   "ra": 45.58840030448553,
+   "dec": 1.0238297923300863,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 4.080069572891434,
+   "n_nonzero": 11946
+  },
+  {
+   "id": "c077_nb_m2_o0",
+   "det": "nb",
+   "time": 70000.25,
+   "ra": 168.0399417228877,
+   "dec": 6.4610636605984135,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 33.08295785225866,
+   "n_nonzero": 12042
+  },
+  {
+   "id": "c078_nb_m2_o0",
+   "det": "nb",
+   "time": 70000.25,
+   "ra": 107.88211344128945,
+   "dec": 3.2253926811962064,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 8.414969716307535,
+   "n_nonzero": 11998
+  },
+  {
+   "id": "c079_nb_m2_o0",
+   "det": "nb",
+   "time": 70000.25,
+   "ra": 348.0399417228877,
+   "dec": -6.4610636605984135,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.9071796837952295,
+   "n_nonzero": 11912
+  },
+  {
+   "id": "c080_nb_m0_o0",
+   "det": "nb",
+   "time": 1.0,
+   "ra": 246.69735092196532,
+   "dec": -39.6736136631914,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 9.23877854320244,
+   "n_nonzero": 11981
+  },
+  {
+   "id": "c081_nb_m1_o0",
+   "det": "nb",
+   "time": 30000.5,
+   "ra": 225.8624862332135,
+   "dec": 49.65228927247744,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c082_nb_m0_o0",
+   "det": "nb",
+   "time": 30000.5,
+   "ra": 225.8624862332135,
+   "dec": 49.65228927247744,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.93087431899027,
+   "n_nonzero": 11957
+  },
+  {
+   "id": "c083_nb_m2_o0",
+   "det": "nb",
+   "time": 30000.5,
+   "ra": 225.8624862332135,
+   "dec": 49.65228927247744,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.931708580362011,
+   "n_nonzero": 11984
+  },
+  {
+   "id": "c084_b0_m2_o0",
+   "det": "b0",
+   "time": 1.0,
+   "ra": 17.85049537519152,
+   "dec": -21.298231813688044,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 140.5073936318777,
+   "n_nonzero": 9494
+  },
+  {
+   "id": "c085_b0_m2_o0",
+   "det": "b0",
+   "time": 1.0,
+   "ra": 316.1271321318275,
+   "dec": -10.463623991969916,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 115.13671214760896,
+   "n_nonzero": 9492
+  },
+  {
+   "id": "c086_b0_m2_o0",
+   "det": "b0",
+   "time": 1.0,
+   "ra": 197.8504953751915,
+   "dec": 21.298231813688044,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 81.85811858650452,
+   "n_nonzero": 9434
+  },
+  {
+   "id": "c087_b0_m0_o0",
+   "det": "b0",
+   "time": 30000.5,
+   "ra": 232.42548232381404,
+   "dec": 41.60740229091822,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 111.38350293259653,
+   "n_nonzero": 9504
+  },
+  {
+   "id": "c088_b0_m1_o0",
+   "det": "b0",
+   "time": 70000.25,
+   "ra": 107.17652337432116,
+   "dec": -42.55929407245408,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c089_b0_m0_o0",
+   "det": "b0",
+   "time": 70000.25,
+   "ra": 107.17652337432116,
+   "dec": -42.55929407245408,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 66.9111402737224,
+   "n_nonzero": 9490
+  },
+  {
+   "id": "c090_b0_m2_o0",
+   "det": "b0",
+   "time": 70000.25,
+   "ra": 107.17652337432116,
+   "dec": -42.55929407245408,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 66.9111402737224,
+   "n_nonzero": 9490
+  },
+  {
+   "id": "c091_b1_m2_o0",
+   "det": "b1",
+   "time": 30000.5,
+   "ra": 192.67078985611337,
+   "dec": -31.15862890282853,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "on the detector boresight",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 83.90856376745091,
+   "n_nonzero": 9512
+  },
+  {
+   "id": "c092_b1_m2_o0",
+   "det": "b1",
+   "time": 30000.5,
+   "ra": 128.96295335651683,
+   "dec": -14.993213010295834,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "60 deg off-axis",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 65.04042079088643,
+   "n_nonzero": 9524
+  },
+  {
+   "id": "c093_b1_m2_o0",
+   "det": "b1",
+   "time": 30000.5,
+   "ra": 12.670789856113398,
+   "dec": 31.15862890282853,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "detector back side (boresight antipode)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 19.000701401934776,
+   "n_nonzero": 9429
+  },
+  {
+   "id": "c094_b1_m0_o0",
+   "det": "b1",
+   "time": 70000.25,
+   "ra": 24.994268871615954,
+   "dec": -75.69488177260746,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "random sky position, direct only",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 25.68982917025528,
+   "n_nonzero": 9495
+  },
+  {
+   "id": "c095_b1_m1_o0",
+   "det": "b1",
+   "time": 1.0,
+   "ra": 213.99889044325522,
+   "dec": -16.323554700474684,
+   "mat_type": 1,
+   "occult": false,
+   "reason": "random sky position, scattered only (raises at capture: bug; oracle mat2 - mat0)",
+   "raises": "ValueError: unable to broadcast argument 1 to output array"
+  },
+  {
+   "id": "c096_b1_m0_o0",
+   "det": "b1",
+   "time": 1.0,
+   "ra": 213.99889044325522,
+   "dec": -16.323554700474684,
+   "mat_type": 0,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 84.51580841292203,
+   "n_nonzero": 9508
+  },
+  {
+   "id": "c097_b1_m2_o0",
+   "det": "b1",
+   "time": 1.0,
+   "ra": 213.99889044325522,
+   "dec": -16.323554700474684,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "companion of the mat_type 1 case above (direct + scattered)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 85.47202229352544,
+   "n_nonzero": 9509
+  },
+  {
+   "id": "c098_n0_m2_o1",
+   "det": "n0",
+   "time": 1.0,
+   "ra": 259.37275173441014,
+   "dec": 7.417526484663397,
+   "mat_type": 2,
+   "occult": true,
+   "reason": "2 deg above the Earth limb, occult on (visible)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.29249629537037,
+   "n_nonzero": 11926
+  },
+  {
+   "id": "c099_n0_m2_o1",
+   "det": "n0",
+   "time": 1.0,
+   "ra": 263.17100536656307,
+   "dec": 8.781514426378111,
+   "mat_type": 2,
+   "occult": true,
+   "reason": "2 deg below the Earth limb, occult on (must be zero)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 0.0,
+   "n_nonzero": 0
+  },
+  {
+   "id": "c100_n0_m2_o0",
+   "det": "n0",
+   "time": 1.0,
+   "ra": 330.0354811666649,
+   "dec": 21.463067530387136,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "Earth centre, occult off",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 8.203165699242957,
+   "n_nonzero": 11818
+  },
+  {
+   "id": "c101_n0_m2_o0",
+   "det": "n0",
+   "time": 1.0,
+   "ra": 263.17100536656307,
+   "dec": 8.781514426378111,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "2 deg below the Earth limb, occult off",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 7.156590201410156,
+   "n_nonzero": 11926
+  },
+  {
+   "id": "c102_n5_m2_o1",
+   "det": "n5",
+   "time": 30000.5,
+   "ra": 345.4758925230424,
+   "dec": -5.000194840141396,
+   "mat_type": 2,
+   "occult": true,
+   "reason": "2 deg above the Earth limb, occult on (visible)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 18.855094603383872,
+   "n_nonzero": 12024
+  },
+  {
+   "id": "c103_n5_m2_o1",
+   "det": "n5",
+   "time": 30000.5,
+   "ra": 349.3869644799351,
+   "dec": -5.917988919789223,
+   "mat_type": 2,
+   "occult": true,
+   "reason": "2 deg below the Earth limb, occult on (must be zero)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 0.0,
+   "n_nonzero": 0
+  },
+  {
+   "id": "c104_n5_m2_o0",
+   "det": "n5",
+   "time": 30000.5,
+   "ra": 55.445425947264674,
+   "dec": -14.329038191453167,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "Earth centre, occult off",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 8.185211939685558,
+   "n_nonzero": 12009
+  },
+  {
+   "id": "c105_n5_m2_o0",
+   "det": "n5",
+   "time": 30000.5,
+   "ra": 349.3869644799351,
+   "dec": -5.917988919789223,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "2 deg below the Earth limb, occult off",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 19.78297725336287,
+   "n_nonzero": 12032
+  },
+  {
+   "id": "c106_n9_m2_o1",
+   "det": "n9",
+   "time": 70000.25,
+   "ra": 346.0638690416817,
+   "dec": -5.485369642728699,
+   "mat_type": 2,
+   "occult": true,
+   "reason": "2 deg above the Earth limb, occult on (visible)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 5.157071269651778,
+   "n_nonzero": 11906
+  },
+  {
+   "id": "c107_n9_m2_o1",
+   "det": "n9",
+   "time": 70000.25,
+   "ra": 349.95604204433795,
+   "dec": -6.493532935007943,
+   "mat_type": 2,
+   "occult": true,
+   "reason": "2 deg below the Earth limb, occult on (must be zero)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 0.0,
+   "n_nonzero": 0
+  },
+  {
+   "id": "c108_n9_m2_o0",
+   "det": "n9",
+   "time": 70000.25,
+   "ra": 56.16818171984059,
+   "dec": -15.75847427836627,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "Earth centre, occult off",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 6.186667327547468,
+   "n_nonzero": 11243
+  },
+  {
+   "id": "c109_n9_m2_o0",
+   "det": "n9",
+   "time": 70000.25,
+   "ra": 349.95604204433795,
+   "dec": -6.493532935007943,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "2 deg below the Earth limb, occult off",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 4.605270787751861,
+   "n_nonzero": 11908
+  },
+  {
+   "id": "c110_b0_m2_o1",
+   "det": "b0",
+   "time": 1.0,
+   "ra": 259.37275173441014,
+   "dec": 7.417526484663397,
+   "mat_type": 2,
+   "occult": true,
+   "reason": "2 deg above the Earth limb, occult on (visible)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 48.541301671786854,
+   "n_nonzero": 9495
+  },
+  {
+   "id": "c111_b0_m2_o1",
+   "det": "b0",
+   "time": 1.0,
+   "ra": 263.17100536656307,
+   "dec": 8.781514426378111,
+   "mat_type": 2,
+   "occult": true,
+   "reason": "2 deg below the Earth limb, occult on (must be zero)",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 0.0,
+   "n_nonzero": 0
+  },
+  {
+   "id": "c112_b0_m2_o0",
+   "det": "b0",
+   "time": 1.0,
+   "ra": 330.0354811666649,
+   "dec": 21.463067530387136,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "Earth centre, occult off",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 132.2106252124472,
+   "n_nonzero": 9494
+  },
+  {
+   "id": "c113_b0_m2_o0",
+   "det": "b0",
+   "time": 1.0,
+   "ra": 263.17100536656307,
+   "dec": 8.781514426378111,
+   "mat_type": 2,
+   "occult": false,
+   "reason": "2 deg below the Earth limb, occult off",
+   "shape": [
+    128,
+    140
+   ],
+   "max": 56.47233621434662,
+   "n_nonzero": 9495
+  }
+ ]
+}
