@@ -13,7 +13,7 @@ Open outside the loop: board R8 (responsum does not build on 3.12; 2 skipped tes
 
 | loop | sessions | criteria | status | last touched | flags |
 |---|---|---|---|---|---|
-| balrog-drm-audit | 5 | 7/7 | complete 2026-12-15 | 2026-12-15 | contradiction ×1, stale-open ×2 (see §6) |
+| balrog-drm-audit | 5 | 7/7 | complete 2026-12-15 | 2026-12-15 | — (§6 items fixed via P1/P2) |
 
 ## 3 Cross-loop verified facts
 - Golden matrices (7bbd7f1, from code at 5211951) are never regenerated; output changes are declared in docs/audit/declared_changes.md, and the golden comparisons for mat 1/2 run with both phi columns (`test_golden.v110_phi_columns`). Verified via session-4 verifier, 2026-12-14. · used:0 last:2026-12-15
@@ -30,13 +30,14 @@ Open outside the loop: board R8 (responsum does not build on 3.12; 2 skipped tes
 - Verifier prompts: paste GOAL text inline (`$(cat)` is not expanded in Agent prompts).
 
 ## 6 Stale / dangling / open
+(All three items below were fixed 2026-12-15 by P1/P2.)
 - contradiction (balrog-drm-audit Verified facts): "The new kernel ... adds it for both ±phi directions at full weight" vs "D6 T4 restored (cc74fae) ... sums only double_phi_cent[:, 0]". Both cannot be true now; proposal §7 P1.
 - stale fact: the first Verified fact says scattering is "summed over num_theta × num_phi × 2"; since cc74fae it is × 1. Proposal §7 P1.
 - stale-open (Open failures): the B3 line (decided 2026-12-14, option b, fixed 91d1b50) and the "D6 T4 undecidable · needs-user" line (resolved cc74fae) are still listed as open. Proposal §7 P2.
 
 ## 7 Promotion ledger
-- P1 · retract/qualify 2 balrog-drm-audit Verified facts (±phi full-weight kernel fact; "× 2" in the DRM fact) → since the loop dir is committed, delete the ±phi line and edit "× 2" to "× 1 (+phi only since cc74fae)", carrying the old text into the iteration log · status:proposed
-- P2 · mark the B3 and T4 Open-failures lines "(resolved …)" in balrog-drm-audit STATE · status:proposed
+- P1 · retract/qualify 2 balrog-drm-audit Verified facts (±phi full-weight kernel fact; "× 2" in the DRM fact) → since the loop dir is committed, delete the ±phi line and edit "× 2" to "× 1 (+phi only since cc74fae)", carrying the old text into the iteration log · status:applied 2026-12-15 (user approved)
+- P2 · mark the B3 and T4 Open-failures lines "(resolved …)" in balrog-drm-audit STATE · status:applied 2026-12-15 (user approved)
 - P3 · global-learnings row 2026-12-15 "a speed gate on a shared machine needs a load guard" · phase-4 verifier HOLDS (under load 6.5×/10× vs targets 10×/20× would have failed; idle runs passed) · mirrored map:gl-2026-12-15-speed-gate-load-guard · status:promoted (global-learnings tier 1)
 - CLAUDE.md block: not written. The project has no CLAUDE.md, and no rule clears the bar: the omp rule is already enforced by the package itself, and the bench and C-row rules only matter to audit loops, so they stay in §4.
 

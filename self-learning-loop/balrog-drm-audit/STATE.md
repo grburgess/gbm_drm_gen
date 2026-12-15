@@ -27,7 +27,7 @@ Loop status: complete 2026-12-15
      special case. UNSURE IS THE DEFAULT: keep both, qualify, and flag for the
      structure pass. Never delete when unsure. -->
 
-- DRM = barycentric interpolation of 3 tabulated direct matrices (_build_drm) + atmospheric scattering summed over num_theta × num_phi × 2 matrix products (at_scat, numba parallel); occultation returns a zero matrix when occult=True. Verified via source read of drmgen.py, 2026-12-13.
+- DRM = barycentric interpolation of 3 tabulated direct matrices (_build_drm) + atmospheric scattering summed over num_theta × num_phi × 1 matrix products (+phi only since cc74fae; × 2 before) (at_scat, numba parallel); occultation returns a zero matrix when occult=True. Verified via source read of drmgen.py, 2026-12-13.
 - Data: balrog_db.h5 (105 MB), trigdat_precalc.h5 (19 MB) in gbm_drm_gen/data; never modify. Verified via ls, 2026-12-13.
 - Env: `uv sync --extra dev` on Python 3.12.16 / NumPy 2.5.5 / numba 0.68.1 works in a fresh clone with ../gbmgeometry; responsum is the optional extra `rsp` with static `[[tool.uv.dependency-metadata]]` (its 1.0.2 sdist cannot build on 3.12, and uv locks every extra). Verified via session-1 verifier fresh clone, 2026-12-14.
 - numba's `omp` threading layer aborts (OMP Error #15) in any process that imports gbmgeometry, because healpy bundles its own libomp; the user's shell exports NUMBA_THREADING_LAYER=omp (~/.config/zsh/env.zsh). gbm_drm_gen/__init__.py maps unset/empty/omp → workqueue via the environment (numba re-reads config at compile). Verified via pytest under omp/unset/empty, 2026-12-14.
@@ -40,7 +40,6 @@ Loop status: complete 2026-12-15
 - Speed at a99d83c: task A (14 detectors via api.drm_detectors) 13.6–15.1×, task B (1000 positions via drm_batch) 21.3–22.2× vs baseline; all golden to 1e-10; B margin ~10 %. Verified via session-2 verifier + 2 orchestrator bench runs on an idle machine, 2026-12-14.
 - Per-process caches for all 14 detectors at 128 output channels: F_all 521 MB, D_all 260 MB, at_scat_t 226 MB, rsps_all 130 MB (≈ 1.14 GB); max RSS ≈ 2.2 GB after 2800 DRMs. Verified via maker measurement (resource.getrusage), 2026-12-14.
 - B3(b) fix 91d1b50: tests fail on 6b4b6a1, pass on HEAD; all 8 equator continuity sweeps now pass; 10 meridian sweeps (published interpolation) remain strict xfails. Verified via session-2 verifier, 2026-12-14.
-- The new kernel blends each (theta, phi) at_scat table once and adds it for both ±phi directions at full weight (the T4 reading in d6.md). Verified via source read of _scat_sum_serial, 2026-12-14.
 - D6 T3 fixed (2d809ec, user decision): last input-bin column 0 → ~0.25× previous (NaI; database ends 46.9 MeV) / ~0.9–1.05× (BGO); other entries ≤ 2.6e-13; test fails on 25aeaa3. Verified via session-3 verifier, 2026-12-14.
 - GOAL criteria 3 (decided exceptions count) and 5 (targets fixed 10×/20×) amended by the user 2026-12-14. Verified via user message, 2026-12-14.
 - D6 T4 restored (cc74fae, user decision 2026-12-14): scattering sums only double_phi_cent[:, 0] (+phi), as v1.0.5; kernel equals a plain-NumPy v1.0.5 loop to 1e-12; test fails on e78e784. Golden comparisons run with both columns (test_golden.v110_phi_columns). Verified via session-4 verifier, 2026-12-14.
@@ -62,8 +61,8 @@ Loop status: complete 2026-12-15
 <!-- stages 1–2 — investigate next session.
      Format: <YYYY-MM-DD> · symptom · hypothesis. -->
 
-- 2026-12-14 · B3: `trfind` sky interpolation uses the 3 nearest grid points with sorted |weights| (ZeroDivisionError at el=0 for 12 az; steps up to 17 % of peak area); enclosing-triangle alternative changes golden 100 keV area median 1e-7, p90 2.2 %, max 10.6 %, and still leaves a 6 % step at el 83–84 on the az 0/180 meridian · needs-user (board R9); criterion 3 blocked until decided. docs/audit/b3.md.
-- 2026-12-14 · D6 T4 (φ loop full weight on both halves) undecidable without the GBM table documentation or an official RSP2 near the limb · needs-user (R9).
+- 2026-12-14 · (resolved 2026-12-14: user chose option (b), fixed 91d1b50) B3: `trfind` sky interpolation uses the 3 nearest grid points with sorted |weights| (ZeroDivisionError at el=0 for 12 az; steps up to 17 % of peak area); enclosing-triangle alternative changes golden 100 keV area median 1e-7, p90 2.2 %, max 10.6 %, and still leaves a 6 % step at el 83–84 on the az 0/180 meridian · needs-user (board R9); criterion 3 blocked until decided. docs/audit/b3.md.
+- 2026-12-14 · (resolved 2026-12-14: user decision, range(1) restored cc74fae) D6 T4 (φ loop full weight on both halves) undecidable without the GBM table documentation or an official RSP2 near the limb · needs-user (R9).
 - 2026-12-14 · responsum cannot build/import on 3.12/NumPy 2 · board R8 to the user (not blocking; 2 skips).
 - 2026-12-14 · (resolved 2026-12-14: GOAL amended) criteria 3 and 5 cannot PASS without GOAL wording from the user: criterion 5 is still marked PROVISIONAL (targets now met: A ~15×, B ~22×); criterion 3 continuity conflicts with the R9 option-(b) decision (10 meridian sweeps). Proposed: fix criterion 5 targets at 10× / 20×; criterion 3 accepts sweeps covered by a recorded user decision listed in skips.md · needs-user.
 - 2026-12-14 · memory: ~2.2 GB RSS per process with all 14 detectors cached; cosmogrb workers multiply this · flagged on board C6; options: drop rsps_all duplicate (130 MB), LRU cap.
@@ -91,6 +90,7 @@ none
 4.1 · class:bugfix · tier:ceiling (orchestrator) · T4 restore: loader gives only double_phi_cent[:, :1], kernel loops over phi columns; test_t4 vs plain-NumPy v1.0.5 loop (1e-12; ref with both columns matches old kernel to 7e-16) fails 4/4 on e78e784, passes at cc74fae; golden/api/B1 golden comparisons run with both columns (test_golden.v110_phi_columns); C8 posted before commit; suite 260/2/10 · verdict: pending verifier
 4.2 · class:verify · tier:sonnet · verifier (fresh clone) at e43bfcd · verdict: 5/7 PASS (1 2 3 4 6; controls C1–C6; all 5 bug tests fail on their pre-fix commits); C5 NOT MEASURED (load 152–162); C7 board 'Verified at' stale → fixed by orchestrator after verdict
 5.1 · class:verify · tier:sonnet · verifier for criteria 5 and 7 at 266a026 (1-min load 5.8) · verdict: 5 PASS (A 25.5×, B 35.3×, exit 0), 7 PASS, C1 PASS → with 1 2 3 4 6 from 4.2 (e43bfcd; only loop files changed since): 7/7 COMPLETE
+distill P1/P2 (user-approved 2026-12-15) · retracted Verified fact, verbatim: "The new kernel blends each (theta, phi) at_scat table once and adds it for both ±phi directions at full weight (the T4 reading in d6.md). Verified via source read of _scat_sum_serial, 2026-12-14." (superseded by the D6 T4 restore, cc74fae); qualified the DRM fact (× 2 → × 1 since cc74fae); B3 and T4 Open failures marked resolved
 
 ## Consult
 <!-- skills/files to read at session start, one per line -->
