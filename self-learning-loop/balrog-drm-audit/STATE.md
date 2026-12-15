@@ -8,7 +8,7 @@ away.
      ...plus one move DOWN: a fact a later verified fact contradicts is RETRACTED
      (deleted), not annotated. See SESSION END step 1. -->
 
-Loop status: running
+Loop status: complete 2026-12-15
 <!-- running | complete <YYYY-MM-DD> | escalated <YYYY-MM-DD>
      rewritten by SESSION END step 1. `loop-distill`'s `unclosed` check
      keys on the absence of `complete`, so a finished loop that never gets
@@ -44,6 +44,7 @@ Loop status: running
 - D6 T3 fixed (2d809ec, user decision): last input-bin column 0 → ~0.25× previous (NaI; database ends 46.9 MeV) / ~0.9–1.05× (BGO); other entries ≤ 2.6e-13; test fails on 25aeaa3. Verified via session-3 verifier, 2026-12-14.
 - GOAL criteria 3 (decided exceptions count) and 5 (targets fixed 10×/20×) amended by the user 2026-12-14. Verified via user message, 2026-12-14.
 - D6 T4 restored (cc74fae, user decision 2026-12-14): scattering sums only double_phi_cent[:, 0] (+phi), as v1.0.5; kernel equals a plain-NumPy v1.0.5 loop to 1e-12; test fails on e78e784. Golden comparisons run with both columns (test_golden.v110_phi_columns). Verified via session-4 verifier, 2026-12-14.
+- Speed after T4 (idle machine, 2026-12-15): 14 detectors 25.5–25.7×, 1000 positions 35.3–36.1× vs baseline. Verified via session-5 verifier bench (exit 0), 2026-12-15.
 
 ## General rules
 <!-- stage 4 — consult before re-deriving.
@@ -67,7 +68,7 @@ Loop status: running
 - 2026-12-14 · (resolved 2026-12-14: GOAL amended) criteria 3 and 5 cannot PASS without GOAL wording from the user: criterion 5 is still marked PROVISIONAL (targets now met: A ~15×, B ~22×); criterion 3 continuity conflicts with the R9 option-(b) decision (10 meridian sweeps). Proposed: fix criterion 5 targets at 10× / 20×; criterion 3 accepts sweeps covered by a recorded user decision listed in skips.md · needs-user.
 - 2026-12-14 · memory: ~2.2 GB RSS per process with all 14 detectors cached; cosmogrb workers multiply this · flagged on board C6; options: drop rsps_all duplicate (130 MB), LRU cap.
 - 2026-12-14 · routing deviation: env fixes (uv metadata, threading layer), the golden script/test, the B3 diagnosis and the physics-test xfail edits were done by the orchestrator, not by routed makers; the verifier stayed independent. Keep makers for code from session 2 on.
-- 2026-12-14 · bench needs an idle machine: the user's other projects ran load ~76–100 during session 3; criterion 5 last measured idle at a99d83c (A 15×, B 22×); the T3 fix and any T4 change must be re-benched · needs a quiet window.
+- 2026-12-14 · (resolved 2026-12-15: idle-machine bench passed) bench needs an idle machine: the user's other projects ran load ~76–100 during session 3; criterion 5 last measured idle at a99d83c (A 15×, B 22×); the T3 fix and any T4 change must be re-benched · needs a quiet window.
 - 2026-12-14 · BOARD log line (not written by this loop): "user: R9 T4 → responses before the φ-loop change are correct; reference gbm_drm_gen v1.0.5 (a9ed330, range(1)); range(2) from 008567e / v1.1.0 is the bug". Not acted on until the user confirms in this loop's session: it changes every mat2 matrix (median −2 %, up to −64 % at 100 keV) · needs-user. RESOLVED 2026-12-14: user confirmed in this session ("confirm") → restore range(1) only; T1/T2/T5 (008567e fixes D6 found correct) stay.
 
 ## Advisor log
@@ -89,6 +90,7 @@ none
 3.2 · class:verify · tier:sonnet · verifier (fresh clone, amended GOAL §2–3) at 2d809ec · verdict: 5/7 PASS (1 2 3 4 6; controls C1–C6); C5 NOT MEASURED (load ~100 from the user's lensed_grb_251115a and GBM-background-model jobs; orchestrator bench under load 6.5×/10× invalid); C7 board stale → fixed by orchestrator after verdict
 4.1 · class:bugfix · tier:ceiling (orchestrator) · T4 restore: loader gives only double_phi_cent[:, :1], kernel loops over phi columns; test_t4 vs plain-NumPy v1.0.5 loop (1e-12; ref with both columns matches old kernel to 7e-16) fails 4/4 on e78e784, passes at cc74fae; golden/api/B1 golden comparisons run with both columns (test_golden.v110_phi_columns); C8 posted before commit; suite 260/2/10 · verdict: pending verifier
 4.2 · class:verify · tier:sonnet · verifier (fresh clone) at e43bfcd · verdict: 5/7 PASS (1 2 3 4 6; controls C1–C6; all 5 bug tests fail on their pre-fix commits); C5 NOT MEASURED (load 152–162); C7 board 'Verified at' stale → fixed by orchestrator after verdict
+5.1 · class:verify · tier:sonnet · verifier for criteria 5 and 7 at 266a026 (1-min load 5.8) · verdict: 5 PASS (A 25.5×, B 35.3×, exit 0), 7 PASS, C1 PASS → with 1 2 3 4 6 from 4.2 (e43bfcd; only loop files changed since): 7/7 COMPLETE
 
 ## Consult
 <!-- skills/files to read at session start, one per line -->
@@ -99,18 +101,18 @@ none
 ## Auto mode
 <!-- read by an auto session to decide continue-vs-halt against the ceiling BEFORE designing the session. -->
 - status: on
-- budget spent: 12 / 30
+- budget spent: 13 / 30
 - session-in-progress: no   <!-- set `yes <ISO timestamp>` at session start, back to `no` at SESSION END; a wakeup that finds `yes` must not double-run. This is the ONLY double-run guard. Exceptions: RESUME's liveness test may treat it as stale (newest loop/worktree write > 2 h old AND no live process) and resume the interrupted iteration; separately, `loop-distill` may clear a long-abandoned flag — and only when this STATE's mtime is >24h AND `Last session` is not today; a merely slow session (long build, wide test matrix) is flagged, never cleared. -->
 - last wakeup: none
-- halt reason: 2026-12-14 session 4: only criterion 5 open, needs an idle machine (load ~150 from other projects); in-session load watch armed
+- halt reason: none — loop complete 2026-12-15
 
 ## Last session
 <!-- Session <k> of <max sessions> · <YYYY-MM-DD> · what happened · criteria <n>/<m> passing
      Next: <exact next action> -->
 
-Session 4 of 6 · 2026-12-14 · user confirmed T4 → range(1) restored (cc74fae, C8 posted before commit); verifier 5/7 at e43bfcd (1 2 3 4 6); criterion 5 not measured (load ~150 from the user's other jobs); board updated.
-Next: when the 1-minute load is < 4, run `uv run python -m gbm_drm_gen.bench` (median of 5); if it exits 0, run a verifier for criteria 5 and 7 only (target 7/7).
-Memory check (2026-12-14, s4): 1 fact added; 0 retractions; 1 open failure resolved (T4 board line).
+Session 5 of 6 · 2026-12-15 · machine went idle; bench 25.7×/36.1× (orchestrator) and 25.5×/35.3× (verifier, exit 0); board updated; criteria 7/7 → loop COMPLETE.
+Next: none for the loop. User: merge `audit/modernise` into master and push when ready; R8 (responsum on 3.12) stays with the user; the lensing analysis's frozen copy predates T4 (board C8).
+Memory check (2026-12-15, s5): 1 fact added; 0 retractions; 1 open failure resolved (idle bench).
 
 ## Superseded
 <!-- Retracted lines, kept verbatim for provenance. NOT READ AT RESUME — this
